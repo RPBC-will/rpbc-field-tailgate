@@ -1,0 +1,901 @@
+<!doctype html>
+<html lang="en-NZ">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#1f5a3d">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="RPBC Tailgate">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<style>:root{padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}body{margin:0}img{max-width:100%}[hidden]{display:none!important}</style>
+<title>RPBC Field Tailgate</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow:wght@400;500;600&family=Barlow+Condensed:wght@600;700&family=IBM+Plex+Mono:wght@400;500&display=swap">
+<style>
+/* Layout: one phone-first column of numbered form sections under a sticky bar; the log is a second view. */
+:root{
+  --bg:#f3f5f0; --surface:#ffffff; --sunk:#e9ede6; --fg:#16221b; --muted:#5a685f; --line:#d3dbd2;
+  --pine:#1f5a3d; --pine-ink:#ffffff; --hivis:#d9520b; --hivis-soft:#fde8da;
+  --r1:#b42318; --r2:#d24a0c; --r3:#9a7400; --r4:#2c6a96; --r5:#5a685f;
+  --r1-bg:#fbe3e0; --r2-bg:#fde8da; --r3-bg:#f7efcf; --r4-bg:#e1edf6; --r5-bg:#e9ede6;
+  --ok:#1f7a45; --ok-bg:#dff1e5;
+  --display:"Barlow Condensed","Arial Narrow",system-ui,sans-serif;
+  --body:"Barlow",system-ui,-apple-system,"Segoe UI",sans-serif;
+  --mono:"IBM Plex Mono",ui-monospace,Menlo,Consolas,monospace;
+  --radius:10px;
+}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){
+  --bg:#0f1512; --surface:#17201b; --sunk:#111915; --fg:#e4ebe5; --muted:#9aa89f; --line:#2b3a31;
+  --pine:#6dbb8c; --pine-ink:#0f1512; --hivis:#ff8a3d; --hivis-soft:#3a2416;
+  --r1:#ff8b80; --r2:#ff9b5c; --r3:#e2bf4a; --r4:#7fb8e6; --r5:#9aa89f;
+  --r1-bg:#3b1a17; --r2-bg:#3a2416; --r3-bg:#33290f; --r4-bg:#16283a; --r5-bg:#1d2822;
+  --ok:#6dd39a; --ok-bg:#163223; color-scheme:dark}}
+:root[data-theme="dark"]{
+  --bg:#0f1512; --surface:#17201b; --sunk:#111915; --fg:#e4ebe5; --muted:#9aa89f; --line:#2b3a31;
+  --pine:#6dbb8c; --pine-ink:#0f1512; --hivis:#ff8a3d; --hivis-soft:#3a2416;
+  --r1:#ff8b80; --r2:#ff9b5c; --r3:#e2bf4a; --r4:#7fb8e6; --r5:#9aa89f;
+  --r1-bg:#3b1a17; --r2-bg:#3a2416; --r3-bg:#33290f; --r4-bg:#16283a; --r5-bg:#1d2822;
+  --ok:#6dd39a; --ok-bg:#163223; color-scheme:dark}
+*{box-sizing:border-box}
+body{background:var(--bg);color:var(--fg);font-family:var(--body);font-size:16px;line-height:1.45}
+body::before{content:"";position:fixed;inset:0 0 auto;height:env(safe-area-inset-top,0px);z-index:10;background:var(--pine)}
+.wrap{max-width:780px;margin:0 auto;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px))}
+header.bar{position:sticky;top:env(safe-area-inset-top,0px);z-index:5;background:var(--pine);color:var(--pine-ink)}
+header.bar .wrap{display:flex;align-items:center;gap:12px;flex-wrap:wrap;padding-block:10px}
+.brand{font-family:var(--display);font-size:1.45rem;letter-spacing:.02em;font-weight:700;margin:0;line-height:1}
+.brand small{display:block;font-family:var(--body);font-size:.72rem;font-weight:500;letter-spacing:.08em;text-transform:uppercase;opacity:.8;margin-top:3px}
+.tabs{display:flex;gap:4px;margin-left:auto}
+.tabs a{color:inherit;text-decoration:none;font-weight:600;padding:7px 12px;border-radius:999px;font-size:.92rem;opacity:.8}
+.tabs a[aria-current="page"]{background:var(--pine-ink);color:var(--pine);opacity:1}
+.sync{font-size:.8rem;font-weight:600;padding:4px 10px;border-radius:999px;background:rgba(255,255,255,.16);white-space:nowrap}
+.sync.off{background:var(--hivis);color:#fff}
+main{padding-block:18px 120px;display:flex;flex-direction:column;gap:14px}
+h1,h2,h3{font-family:var(--display);font-weight:700;letter-spacing:.01em;text-wrap:balance;margin:0}
+.panel{background:var(--surface);border:1px solid var(--line);border-radius:var(--radius);padding:16px;display:flex;flex-direction:column;gap:12px;min-width:0}
+.panel>header{display:flex;align-items:baseline;gap:10px;flex-wrap:wrap}
+.panel>header .num{font-family:var(--display);font-size:1rem;color:var(--muted)}
+.panel>header h2{font-size:1.35rem}
+.panel>header .hint{margin-left:auto;font-size:.82rem;color:var(--muted)}
+.panel.alone{border:2px solid var(--hivis)}
+.lead{color:var(--muted);font-size:.92rem;margin:0}
+label.fld{display:flex;flex-direction:column;gap:4px;font-size:.85rem;font-weight:600;color:var(--muted);min-width:0}
+input[type=text],input[type=date],input[type=time],input[type=number],input[type=search],select,textarea{
+  font:inherit;font-size:1rem;color:var(--fg);background:var(--sunk);border:1px solid var(--line);border-radius:8px;padding:10px 11px;width:100%;min-width:0}
+textarea{min-height:70px;resize:vertical}
+input:focus-visible,select:focus-visible,textarea:focus-visible,button:focus-visible,a:focus-visible,.check:focus-within{outline:3px solid var(--hivis);outline-offset:2px}
+.grid2{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:12px}
+.chips{display:flex;flex-wrap:wrap;gap:8px}
+.chip{font:inherit;font-weight:600;border:1.5px solid var(--line);background:var(--surface);color:var(--fg);border-radius:999px;padding:9px 14px;cursor:pointer}
+.chip[aria-pressed="true"]{background:var(--pine);border-color:var(--pine);color:var(--pine-ink)}
+.toggle{display:flex;align-items:center;gap:12px;font-weight:600;font-size:1.05rem;cursor:pointer}
+.toggle input{width:26px;height:26px;accent-color:var(--hivis)}
+.checklist{display:flex;flex-direction:column;gap:2px;margin:0;padding:0;list-style:none}
+.readlist{margin:0;padding-left:22px;display:flex;flex-direction:column;gap:7px}
+.readlist .sub{display:block;font-size:.85rem;color:var(--muted)}
+.readlist+.checklist{border-top:1px solid var(--line);padding-top:6px}
+.check{display:flex;gap:12px;align-items:flex-start;padding:10px 8px;border-radius:8px;cursor:pointer}
+.check:hover{background:var(--sunk)}
+.check input{width:22px;height:22px;flex:0 0 auto;margin-top:1px;accent-color:var(--pine)}
+.check .t{min-width:0}
+.check .sub{display:block;font-size:.85rem;color:var(--muted)}
+.subhead{font-family:var(--display);font-size:1.05rem;margin:6px 0 0;color:var(--muted);text-transform:uppercase;letter-spacing:.06em}
+.hz{border:1px solid var(--line);border-radius:8px;padding:10px 12px;display:grid;grid-template-columns:auto 1fr;gap:4px 12px;align-items:start}
+.hz input{width:22px;height:22px;margin-top:2px;accent-color:var(--pine);grid-row:span 3}
+.hz .name{font-weight:600;display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.hz .inc{font-size:.86rem;color:var(--muted)}
+.hz .ctl{font-size:.92rem}
+.hz .ctl b{font-weight:600}
+.hzlist{display:flex;flex-direction:column;gap:8px}
+.pill{display:inline-flex;align-items:center;font-size:.74rem;font-weight:700;letter-spacing:.04em;text-transform:uppercase;padding:3px 8px;border-radius:999px;white-space:nowrap}
+.p1{color:var(--r1);background:var(--r1-bg)}.p2{color:var(--r2);background:var(--r2-bg)}.p3{color:var(--r3);background:var(--r3-bg)}
+.p4{color:var(--r4);background:var(--r4-bg)}.p5,.p6{color:var(--r5);background:var(--r5-bg)}
+.pill.ok{color:var(--ok);background:var(--ok-bg)}.pill.warn{color:var(--hivis);background:var(--hivis-soft)}
+.site-results{display:flex;flex-direction:column;gap:4px;max-height:300px;overflow:auto;border:1px solid var(--line);border-radius:8px;padding:4px}
+.site-row{font:inherit;text-align:left;display:grid;grid-template-columns:1fr auto;gap:2px 10px;padding:9px 10px;border:0;border-radius:6px;background:transparent;color:var(--fg);cursor:pointer;width:100%}
+.site-row:hover{background:var(--sunk)}
+.site-row .a{font-weight:600}.site-row .b{font-size:.82rem;color:var(--muted);grid-column:1}
+.site-row .c{grid-row:span 2;align-self:center}
+.sitecard{border:1px solid var(--line);border-radius:8px;padding:12px;display:flex;flex-direction:column;gap:8px;background:var(--sunk)}
+.sitecard .top{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.sitecard .top strong{font-size:1.05rem}
+.kv{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:6px 14px;margin:0}
+.kv div{min-width:0}.kv dt{font-size:.72rem;text-transform:uppercase;letter-spacing:.06em;color:var(--muted)}.kv dd{margin:0;font-weight:500;overflow-wrap:anywhere}
+.mono{font-family:var(--mono);font-size:.88rem}
+a{color:var(--pine)}
+.btn{font:inherit;font-weight:600;border-radius:8px;padding:11px 16px;border:1.5px solid var(--line);background:var(--surface);color:var(--fg);cursor:pointer}
+.btn.primary{background:var(--hivis);border-color:var(--hivis);color:#fff}
+.btn.pine{background:var(--pine);border-color:var(--pine);color:var(--pine-ink)}
+.btn.small{padding:6px 10px;font-size:.85rem}
+.btn:disabled{opacity:.5;cursor:not-allowed}
+.row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.callout{border-left:4px solid var(--hivis);background:var(--hivis-soft);padding:10px 12px;border-radius:0 8px 8px 0;font-size:.93rem}
+.callout.info{border-color:var(--pine);background:var(--sunk)}
+.table-wrap{overflow-x:auto}
+table.nh{width:100%;border-collapse:collapse;font-size:.92rem}
+table.nh th,table.nh td{border-bottom:1px solid var(--line);padding:6px;text-align:left;vertical-align:top}
+table.nh th{font-size:.75rem;text-transform:uppercase;letter-spacing:.06em;color:var(--muted)}
+table.nh select{padding:7px;min-width:62px}
+table.nh input[type=text]{min-width:140px}
+.actionbar{position:fixed;left:0;right:0;bottom:0;z-index:6;background:var(--surface);border-top:1px solid var(--line);padding-bottom:env(safe-area-inset-bottom,0px)}
+.actionbar .wrap{display:flex;gap:10px;align-items:center;padding-block:10px;flex-wrap:wrap}
+.actionbar .status{font-size:.85rem;color:var(--muted);margin-right:auto;min-width:0}
+.missing{margin:0;padding-left:20px;font-size:.92rem}
+.loglist{display:flex;flex-direction:column;gap:8px}
+.logitem{font:inherit;text-align:left;width:100%;background:var(--surface);border:1px solid var(--line);border-radius:var(--radius);padding:12px 14px;display:grid;grid-template-columns:1fr auto;gap:3px 12px;color:var(--fg);cursor:pointer}
+.logitem .when{font-family:var(--mono);font-size:.82rem;color:var(--muted)}
+.logitem .what{font-weight:600}
+.logitem .where{font-size:.88rem;color:var(--muted);grid-column:1}
+.logitem .st{grid-row:1 / span 3;grid-column:2;align-self:center;display:flex;flex-direction:column;gap:4px;align-items:flex-end}
+.empty{padding:28px 16px;text-align:center;color:var(--muted);border:1px dashed var(--line);border-radius:var(--radius)}
+.detail h2{font-size:1.5rem}
+.toast{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(84px + env(safe-area-inset-bottom,0px));background:var(--fg);color:var(--bg);padding:10px 16px;border-radius:8px;font-weight:600;z-index:9;max-width:90vw}
+.sig{display:grid;grid-template-columns:1.4fr 1fr 1fr auto auto;gap:8px;align-items:center}
+@media (max-width:620px){.sig{grid-template-columns:1fr 1fr}.sig .agree{grid-column:1 / -1}}
+.sig .agree{display:flex;gap:8px;align-items:center;font-size:.9rem;font-weight:600}
+.sig .agree input{width:22px;height:22px;accent-color:var(--pine)}
+.sigtime{font-family:var(--mono);font-size:.8rem;color:var(--muted)}
+@media (prefers-reduced-motion: reduce){*{transition:none!important;animation:none!important}}
+</style>
+</head>
+<body>
+<header class="bar">
+  <div class="wrap">
+    <h1 class="brand">RPBC Field Tailgate<small>Radiata Pine Breeding Company · H&amp;S</small></h1>
+    <nav class="tabs" aria-label="Views">
+      <a href="#new" id="tab-new">New form</a>
+      <a href="#log" id="tab-log">My forms</a>
+    </nav>
+    <span class="sync" id="sync" role="status">Checking…</span>
+  </div>
+</header>
+
+<div class="wrap">
+  <main id="view-new">
+    <section class="panel alone" aria-labelledby="h-alone">
+      <header><h2 id="h-alone">Working alone?</h2><span class="hint">GRWM reg 21</span></header>
+      <label class="toggle" for="alone"><input type="checkbox" id="alone"> Yes, I am working alone today</label>
+      <div id="alone-body" hidden></div>
+    </section>
+
+    <section class="panel" aria-labelledby="h-jobs">
+      <header><span class="num">Jobs</span><h2 id="h-jobs">What are you doing today?</h2></header>
+      <p class="lead">Pick every job. Two or more makes a combined day; hazards merge and repeats show once.</p>
+      <div class="chips" id="jobs" role="group" aria-label="Jobs"></div>
+    </section>
+
+    <section class="panel" aria-labelledby="h-site">
+      <header><span class="num">1</span><h2 id="h-site">Site details</h2><span class="hint" id="site-source"></span></header>
+      <label class="fld" for="site-q">Find a trial patch (forest code, stand name, manager)
+        <input type="search" id="site-q" placeholder="e.g. KANG, BC21, Manulife" autocomplete="off">
+      </label>
+      <div class="site-results" id="site-results" role="listbox" aria-label="Matching patches"></div>
+      <details id="newsite"><summary style="cursor:pointer;font-weight:600">New trial site (establishing a new trial)</summary>
+        <div class="grid2" style="margin-top:10px">
+          <label class="fld" for="ns-forest">Forest<select id="ns-forest"></select></label>
+          <div id="nf" class="grid2" style="grid-column:1/-1" hidden>
+            <label class="fld" for="nf-name">New forest name<input type="text" id="nf-name" placeholder="e.g. Waimate North"></label>
+            <label class="fld" for="nf-mgr">Forest manager / owner (optional)<input type="text" id="nf-mgr"></label>
+            <label class="fld" for="nf-country">Country / state<select id="nf-country"><option value="NZ">New Zealand</option><option value="NSW">New South Wales</option><option value="TAS">Tasmania</option></select></label>
+            <label class="fld" for="nf-gps">GPS (optional)<input type="text" id="nf-gps" class="mono" placeholder="-38.51170, 176.61315"></label>
+          </div>
+          <label class="fld" for="ns-note">Note (optional)<input type="text" id="ns-note" placeholder="e.g. Cpt 12, new progeny trial"></label>
+        </div>
+        <div class="row" style="margin-top:10px"><button class="btn pine small" type="button" id="ns-add">Add new trial site</button></div>
+      </details>
+      <div id="site-cards" class="hzlist"></div>
+    </section>
+
+    <section class="panel" aria-labelledby="h-day">
+      <header><span class="num">2</span><h2 id="h-day">Day details</h2></header>
+      <div class="grid2" id="day"></div>
+      <div class="grid2" id="drone-day" hidden></div>
+    </section>
+
+    <section class="panel" aria-labelledby="h-pre">
+      <header><span class="num">3</span><h2 id="h-pre">Pre-start checks</h2><span class="hint" id="pre-count"></span></header>
+      <ul class="checklist" id="pre"></ul>
+    </section>
+
+    <section class="panel" aria-labelledby="h-hz">
+      <header><span class="num">4</span><h2 id="h-hz">Hazards and controls</h2><span class="hint" id="hz-count"></span></header>
+      <p class="lead">Tick each hazard once its controls are in place today. Ratings are residual risk on the RPBC matrix (C1–C4 × L1–L4).</p>
+      <div class="hzlist" id="hz"></div>
+    </section>
+
+    <section class="panel" aria-labelledby="h-drone" id="drone-panel" hidden>
+      <header><span class="num">4b</span><h2 id="h-drone">Drone checklists</h2></header>
+      <div id="drone-lists"></div>
+    </section>
+
+    <section class="panel" aria-labelledby="h-new">
+      <header><span class="num">5</span><h2 id="h-new">New hazards found on the day</h2></header>
+      <p class="lead">Pick C and L and the priority works itself out. Priority 1 means stop work; 2 means pause and add controls first.</p>
+      <div class="table-wrap"><table class="nh" id="nh"><thead><tr><th>Hazard</th><th>C</th><th>L</th><th>Priority</th><th>Controls put in place</th><th></th></tr></thead><tbody></tbody></table></div>
+      <div class="row"><button class="btn small" type="button" id="nh-add">Add a hazard</button></div>
+      <p class="lead mono" style="font-size:.78rem">C1 kill or permanent injury · C2 long-term injury · C3 medical attention, days off · C4 first aid · L1 highly likely · L2 likely · L3 unlikely · L4 very unlikely</p>
+    </section>
+
+    <section class="panel" aria-labelledby="h-em">
+      <header><span class="num">6</span><h2 id="h-em">Emergency plan</h2><span class="hint">GRWM reg 14</span></header>
+      <div class="grid2" id="em"></div>
+      <div id="em-auto"></div>
+    </section>
+
+    <section class="panel" aria-labelledby="h-sign">
+      <header><span class="num">7</span><h2 id="h-sign">Sign-off</h2></header>
+      <p class="lead">Crew, visitors and contractors: I have read the hazards and controls above and will follow them. Typing your name and ticking is your signature.</p>
+      <div id="sign" class="hzlist"></div>
+      <div class="row"><button class="btn small" type="button" id="sign-add">Add a person</button></div>
+    </section>
+
+    <section class="panel" id="missing-panel" hidden aria-live="polite">
+      <header><h2>Still to do before work starts</h2></header>
+      <ul class="missing" id="missing"></ul>
+    </section>
+  </main>
+
+  <main id="view-log" hidden>
+    <section class="panel">
+      <header><h2>My forms</h2><span class="hint" id="log-count"></span></header>
+      <p class="lead">Forms are saved on this phone, newest first. At the end of each day, close the form with the end-of-day review, then open it and tap <b>Save to Files / OneDrive</b>.</p>
+      <div class="row">
+        <input type="search" id="log-q" placeholder="Search forest, stand, crew leader" aria-label="Search the log" style="flex:1 1 220px">
+        <select id="log-filter" aria-label="Filter by status" style="flex:0 0 auto;width:auto">
+          <option value="">All</option><option value="in-field">In the field</option><option value="closed">Closed</option>
+        </select>
+      </div>
+    </section>
+    <div class="loglist" id="loglist"></div>
+  </main>
+
+  <main id="view-record" hidden></main>
+</div>
+
+<div class="actionbar" id="actionbar">
+  <div class="wrap">
+    <span class="status" id="form-status">Draft saved on this phone</span>
+    <button class="btn" type="button" id="btn-clear">Start over</button>
+    <button class="btn primary" type="button" id="btn-submit">Submit &amp; start work</button>
+  </div>
+</div>
+<div class="toast" id="toast" hidden role="status"></div>
+
+<script type="application/json" id="sites-data">{"fields":["id","forest","stand","cpt","trial","species","year","area","plots","trees","status","manager","country","lat","lon"],"source":"GeoMaster_Core (ArcGIS, 2023 snapshot)","rows":[["MB00000011","GLDN","BC19NE04CNF","133 / 6","C","P.RAD",2019,2.6,75,2650,"Current","One Forty One","NZ",-41.46533,172.89496],["MB00000012","GLDN","BC66_4","119 / 6","C","P.RAD",2018,2.07,60,2131,"Current","One Forty One","NZ",-41.50136,172.83477],["MB00000007","NGAR","BC48_3","16 / 12","G","P.RAD",2012,3.0,6,600,"Current","One Forty One","NZ",-41.68419,173.19268],["MB00000008","NGAR","BC48_3","16 / 12","G","P.RAD",2012,3.0,18,600,"Current","One Forty One","NZ",-41.68274,173.19519],["MB00000017","TANG","BC31_1","120 / 4","CD","P.RAD",2006,0.97,25,750,"Current","Pan Pac","NZ",-39.36421,176.87655],["MB00000019","MOHA","BC52_4","203 / 2","C","P.RAD",2013,3.23,75,2371,"Current","Pan Pac","NZ",-39.073,176.97731],["MB00000020","GWAV","BC65_2","60 / 13","C","P.RAD",2017,3.29,100,3600,"Current","Pan Pac","NZ",-39.71534,176.36607],["MB00000021","GWAV","BC51_3","60 / 5","PP","P.RAD",2013,2.56,60,2160,"Current","Pan Pac","NZ",-39.71988,176.37285],["MB00000022","ESK","BC62_1","152 / 1","PP","P.RAD",2016,2.15,60,2160,"Current","Pan Pac","NZ",-39.04425,176.8364],["MB00000018","ESK","BC61_2","152 / 5","G","P.RAD",2016,2.32,24,2400,"Current","Pan Pac","NZ",-39.0443,176.83767],["MB00000025","BERW","BC63_3","1 / 82","C","P.RAD",2016,2.63,65,2293,"Current","Wenita Forest Products","NZ",-46.00458,169.99728],["MB00000026","BERW","BC66_5","1 / 67","C","P.RAD",2018,2.0,60,2101,"Current","Wenita Forest Products","NZ",-45.99876,170.01843],["MB00000036","RABB","BC19NE08AOL","6 / 10","C","P.RAD",2019,3.62,95,1307,"Current","PF Olsen","NZ",-41.27733,173.14137],["MB00000035","RABB","BC58_2","1 / 9","PP","P.RAD",2015,3.79,100,3600,"Current","PF Olsen","NZ",-41.25338,173.11315],["MB00000037","KINL","BC66_1","150 / 39","C","P.RAD",2018,2.08,60,2119,"Current","Manulife","NZ",-38.29994,176.0594],["MB00000039","GLDN","BC62_2","45 / 19","PP","P.RAD",2016,2.09,60,2160,"Current","One Forty One","NZ",-41.55838,172.88914],["MB00000041","MANG","BC66_3","2 / 16","C","P.RAD",2018,2.15,60,1385,"Abandoned","Ernslaw One","NZ",-38.27696,177.8305],["MB00000042","PIPI","BC63_1","11 / 36","C","P.RAD",2016,2.19,65,1963,"Current","Manulife","NZ",-35.61455,173.92406],["MB00000043","MTAL","BC44_2","6 / 4","G","P.RAD",2011,4.24,30,3000,"Current","Wenita Forest Products","NZ",-45.75371,170.3966],["MB00000045","BERW","BC19OT02CWN","9 / 1","C","P.RAD",2019,2.34,75,2656,"Current","Wenita Forest Products","NZ",-45.97201,170.02118],["MB00000046","NGAR","BC52_5","16 / 6","C","P.RAD",2013,4.71,54,1821,"Current","One Forty One","NZ",-41.68516,173.20351],["MB00000047","NGAR","BC52_5","16 / 6","C","P.RAD",2013,4.71,46,1431,"Current","One Forty One","NZ",-41.68447,173.20164],["MB00000048","RABB","BC60_1","1 / 99","A","P.RAD",2015,1.7,56,1569,"Current","PF Olsen","NZ",-41.25356,173.11517],["MB00000049","RAUP","BC59_2","365 / 1","C","P.RAD",2015,3.46,100,2871,"Current","Ngati Porou Forests","NZ",-37.77987,178.35589],["MB00000050","RUKU","BC19HB03CMT","9 / 10","C","P.RAD",2019,2.6,75,2600,"Current","Matariki Rayonier","NZ",-39.27237,176.68865],["MB00000051","RABB","BC67_1","2 / 10","R","P.RAD",2018,1.17,37,763,"Current","PF Olsen","NZ",-41.25979,173.11288],["MB00000052","TAIR","BC65_1","86 / 14","C","P.RAD",2017,3.46,100,3192,"Current","Matariki Rayonier","NZ",-37.15484,175.86335],["MB00000053","RUAT","BCConArc_07","14 / 9","R","P.RAD",2007,3.09,62,1550,"Current","Ernslaw One","NZ",-37.81236,178.05531],["MB00000054","NGAM","BCConArc_13","18 / 1","R","P.RAD",2013,1.06,0,758,"Current","Juken NZ","NZ",-41.04058,175.88293],["MB00000055","TINU","BC55_4","604 / 1","C","P.RAD",2014,3.27,86,3096,"Current","Juken NZ","NZ",-40.87187,176.13769],["MB00000056","TINU","BC53_2","604 / 2","PP","P.RAD",2014,1.43,40,1440,"Current","Juken NZ","NZ",-40.87128,176.13188],["MB00000057","NGAM","BC50_1","5 / 12","G","P.RAD",2013,2.27,24,2400,"Current","Juken NZ","NZ",-41.0538,175.87655],["MB00000058","WHAR","BC49_2","18 / 1","PP","P.RAD",2012,2.73,90,3240,"Current","Juken NZ","NZ",-38.92613,177.88489],["MB00000059","WHAR","BC34_3","1 / 1","MP","P.RAD",2007,4.31,125,3285,"Current","Juken NZ","NZ",-38.90212,177.80743],["MB00000060","GLDN","BC44_1","64 / 16","G","P.RAD",2011,4.41,36,3600,"Current","One Forty One","NZ",-41.50679,172.90451],["MB00000061","BEUL","BC46_1","111 / 1","MP","P.RAD",2011,4.24,75,2654,"Current","Timberlands Pacific","TAS",-41.49654,146.41988],["MB00000062","STOO","BC46_2","203 / 1","MP","P.RAD",2011,3.6,100,3514,"Current","Timberlands Pacific","TAS",-41.38326,146.39325],["MB00000063","PAYA","BC46_3","133 / 1","MP","P.RAD",2011,7.71,80,2863,"Current","Timberlands Pacific","TAS",-41.11296,147.71874],["MB00000066","CAST","BC63_7","5 / 1","C","P.RAD",2016,2.63,100,3600,"Current","Timberlands Pacific","TAS",-41.29293,146.14596],["MB00000064","PAYA","BC63_6","133 / 2","C","P.RAD",2016,2.64,100,3600,"Current","Timberlands Pacific","TAS",-41.14611,147.68077],["MB00000067","HUAN","BC58_1","29 / 1","PP","P.RAD",2015,3.46,100,3600,"Current","Aratu Forests","NZ",-38.26175,178.03731],["MB00000068","KINL","BC57_3","159 / 36","G","P.RAD",2015,2.34,24,2400,"Current","Manulife","NZ",-38.2789,175.84382],["MB00000069","RAUP","BC57_2","365 / 2","G","P.RAD",2015,2.31,24,2400,"Current","Ngati Porou Forests","NZ",-37.77914,178.35214],["MB00000070","TEMA","BC57_1","58 / 5","G","P.RAD",2015,2.39,24,2400,"Current","Aratu Forests","NZ",-38.23754,178.20976],["MB00000073","KANG","BC19BP01CKT","1186 / 6","C","P.RAD",2019,2.6,75,2673,"Current","Timberlands","NZ",-38.44787,176.62638],["MB00000074","KANG","BC66_2","1205 / 8","C","P.RAD",2018,2.19,60,2130,"Current","Timberlands","NZ",-38.45365,176.63413],["MB00000075","KANG","BC64_1","255 / 2","R","P.RAD",2016,1.37,38,653,"Current","Timberlands","NZ",-38.62705,176.50059],["MB00000076","KANG","BC59_1","1096 / 1","C","P.RAD",2015,3.46,100,3341,"Current","Timberlands","NZ",-38.37097,176.54243],["MB00000077","REHU","BC61_1","6 / 11","G","P.RAD",2016,2.34,24,2400,"Current","Timberlands","NZ",-37.90958,176.51872],["MB00000078","KANG","BC56_1","1022 / 1","D","P.RAD",2015,3.5,100,3600,"Abandoned","Timberlands","NZ",-38.41326,176.45147],["MB00000079","KANG","BC51_2","180 / 2","PP","P.RAD",2013,4.24,120,4074,"Current","Timberlands","NZ",-38.60704,176.48684],["MB00000080","LKTP","BC56_3","231 / 4","D","P.RAD",2015,3.53,100,3600,"Current","Lake Taupo Forest","NZ",-38.92306,176.14657],["MB00000081","LEE","BCConArc_10-11","1 / 1","R","P.RAD",2010,2.4,0,883,"Current","Tasman Pine","NZ",-41.38741,173.17113],["MB00000082","BATH","BC19BT06CFC","94 / 1","C","P.RAD",2019,5.16,84,2684,"Current","Forestry Corp.","NSW",-33.32152,148.93559],["MB00000083","GREE","BC19TU07CFC","62 / 1","C","P.RAD",2019,2.07,75,0,"Abandoned","Forestry Corp.","NSW",-35.48965,148.03284],["MB00000084","KINL","BC19WK05CHN","258 / 1","C","P.RAD",2019,2.49,0,0,"Abandoned","Manulife","NZ",-38.41908,176.01557],["MB00000085","KINL","BC56_2","22 / 13","D","P.RAD",2015,3.56,100,3600,"Current","Manulife","NZ",-38.05417,175.90882],["MB00000086","ESSI","BC65_3","26 / 1","C","P.RAD",2017,4.1,100,3564,"Current","Forestry Corp.","NSW",-33.73302,149.68164],["MB00000087","CARA","BC65_4","322 / 1","C","P.RAD",2017,3.8,100,3536,"Current","Forestry Corp.","NSW",-35.74067,147.81414],["MB00000088","GURN","BC63_4","380 / 1","C","P.RAD",2016,4.23,100,3297,"Current","Forestry Corp.","NSW",-33.91126,149.88264],["MB00000089","KINL","BC55_3","148 / 52","C","P.RAD",2014,2.98,86,2907,"Current","Manulife","NZ",-38.31508,176.01419],["MB00000090","KANG","BC55_2","1190 / 3","C","P.RAD",2014,2.99,86,2871,"Current","Timberlands","NZ",-38.47464,176.63478],["MB00000091","KARA","BC55_1","22 / 1","C","P.RAD",2014,2.94,86,2880,"Abandoned","Manulife","NZ",-35.70277,173.88726],["MB00000095","MHER","BC59_3","22 / 1","C","P.RAD",2015,3.49,54,1856,"Current","Matariki Rayonier","NZ",-46.3611,169.1387],["MB00000096","MHER","BC59_3","22 / 1","C","P.RAD",2015,3.49,22,746,"Current","Matariki Rayonier","NZ",-46.36211,169.13781],["MB00000097","MHER","BC59_3","22 / 1","C","P.RAD",2015,3.49,24,796,"Current","Matariki Rayonier","NZ",-46.35937,169.13294],["MB00000098","TAUP","BC54_3","64 / 1","D","P.RAD",2014,5.38,90,3240,"Current","Lake Taupo Forest","NZ",-38.98271,175.62967],["MB00000099","HORO","BC54_2","138 / 1","D","P.RAD",2014,3.18,24,864,"Current","Manulife","NZ",-38.21575,176.12208],["MB00000100","HORO","BC54_2","138 / 1","D","P.RAD",2014,3.18,66,2376,"Current","Manulife","NZ",-38.21548,176.12466],["MB00000101","KANG","BC54_1","468 / 5","D","P.RAD",2014,3.09,90,3240,"Current","Timberlands","NZ",-38.65785,176.36161],["MB00000102","RAUP","BC53_1","363 / 2","PP","P.RAD",2014,1.59,40,1440,"Current","Ngati Porou Forests","NZ",-37.76871,178.3541],["MB00000105","ROTU","BC52_3","32 / 2","C","P.RAD",2013,4.35,100,3379,"Current","Manulife","NZ",-35.88903,173.78041],["MB00000104","ROTU","BC52_7","32 / 1","C","P.RAD",2013,0.62,13,402,"Abandoned","Manulife","NZ",-35.88978,173.78229],["MB00000106","TAIR","BC52_6","45 / 6","C","P.RAD",2013,4.31,50,1552,"Current","Matariki Rayonier","NZ",-37.22956,175.76058],["MB00000107","TAIR","BC52_6","45 / 6","C","P.RAD",2013,4.31,50,1561,"Current","Matariki Rayonier","NZ",-37.22652,175.75971],["MB00000108","KANG","BC52_2","1081 / 6","C","P.RAD",2013,4.14,100,0,"Abandoned","Timberlands","NZ",-38.44427,176.50748],["MB00000109","KINL","BC52_1","206 / 18","C","P.RAD",2013,4.57,100,3207,"Current","Manulife","NZ",-38.37179,175.92957],["MB00000110","TAIR","BC51_4","10 / 1","PP","P.RAD",2013,2.6,60,2160,"Current","Matariki Rayonier","NZ",-37.17893,175.81672],["MB00000111","GREE","BC63_5","40 / 1","C","P.RAD",2016,4.86,100,0,"Abandoned","Forestry Corp.","NSW",-35.46723,148.04689],["MB00000112","KINL","BC51_1","154 / 1","PP","P.RAD",2013,5.29,120,4058,"Current","Manulife","NZ",-38.32371,176.05214],["MB00000113","ASHL","BC50_4","1 / 1","G","P.RAD",2013,2.25,6,600,"Current","Matariki Rayonier","NZ",-43.24343,172.57734],["MB00000114","ASHL","BC50_4","1 / 1","G","P.RAD",2013,2.25,6,600,"Current","Matariki Rayonier","NZ",-43.24333,172.58081],["MB00000115","ASHL","BC50_4","1 / 1","G","P.RAD",2013,2.25,5,500,"Current","Matariki Rayonier","NZ",-43.24303,172.58275],["MB00000116","ASHL","BC50_4","1 / 1","G","P.RAD",2013,2.25,6,600,"Current","Matariki Rayonier","NZ",-43.24302,172.58414],["MB00000117","TOKO","BC50_3","16 / 2","G","P.RAD",2013,2.36,24,2400,"Current","City Forests","NZ",-46.21148,169.95353],["MB00000118","TOKM","BC50_2","10 / 8","G","P.RAD",2013,2.32,24,2400,"Current","Ernslaw One","NZ",-38.20859,178.13686],["MB00000119","REHU","BC49_3","5 / 4","PP","P.RAD",2012,4.17,90,3240,"Current","Timberlands","NZ",-37.91421,176.53233],["MB00000120","OTAE","BC49_1","1 / 9","PP","P.RAD",2012,3.81,90,3240,"Current","Manulife","NZ",-35.5932,173.79962],["MB00000121","KANG","BC48_2","22 / 9","G","P.RAD",2012,1.88,24,1839,"Current","Timberlands","NZ",-38.32634,176.41495],["MB00000122","OTAE","BC48_1","1 / 12","G","P.RAD",2012,2.36,24,2053,"Current","Manulife","NZ",-35.5883,173.81915],["MB00000123","REHU","BC47_1","35 / 7","PP","P.RAD",2011,2.29,61,1525,"Current","Timberlands","NZ",-37.96088,176.55299],["MB00000124","KANG","BC46_5","1207 / 16","CD","P.RAD",2011,3.27,75,2625,"Current","Timberlands","NZ",-38.46129,176.66787],["MB00000125","KINL","BC46_4","190 / 1","CD","P.RAD",2011,3.13,75,2753,"Current","Manulife","NZ",-38.38651,175.79647],["MB00000126","MTDV","BC45_3","87 / 1","PP","P.RAD",2011,3.37,80,2740,"Current","Forestry Corp.","NSW",-33.89773,149.6051],["MB00000127","GREE","BC45_2","701 / 1","PP","P.RAD",2011,3.61,80,2880,"Abandoned","Forestry Corp.","NSW",-35.59061,148.02779],["MB00000128","BUCC","BC45_1","780 / 1","PP","P.RAD",2011,3.64,90,3240,"Abandoned","Forestry Corp.","NSW",-35.31478,148.54396],["MB00000129","TARA","BC43_1","133 / 9","CW","P.RAD",2011,4.11,90,3240,"Current","Manulife","NZ",-38.22393,176.57866],["MB00000130","TARA","BC43_1","133 / 9","CW","P.RAD",2011,4.11,90,3240,"Current","Manulife","NZ",-38.22497,176.57849],["MB00000131","SPRI","BC42_1","152 / 31","PP","P.RAD",2011,1.99,26,1560,"Current","Timberlands Pacific","TAS",-41.26551,147.50941],["MB00000132","SPRI","BC42_1","152 / 31","PP","P.RAD",2011,1.99,26,1560,"Current","Timberlands Pacific","TAS",-41.26609,147.50822],["MB00000133","KINL","BC41_2","141 / 24","G","P.RAD",2010,5.76,48,3991,"Current","Manulife","NZ",-38.27098,175.97142],["MB00000136","KANG","BC41_1","1104 / 7B","G","P.RAD",2010,5.28,48,4670,"Current","Timberlands","NZ",-38.37345,176.54585],["MB00000138","ASHY","BCConArc_08_09","1 / 1","R","P.RAD*",2008,3.35,95,1759,"Current","Daiken","NZ",-43.26839,172.63221],["MB00000139","CUTH","BC40_4","2 / 1","MP","P.RAD",2009,4.15,46,1564,"Current","Tasman Pine","NZ",-41.30114,173.02682],["MB00000140","CUTH","BC40_4","2 / 1","MP","P.RAD",2009,4.15,54,1836,"Current","Tasman Pine","NZ",-41.30138,173.02595],["MB00000142","KANG","BC40_3","1052 / 5","MP","P.RAD",2009,5.97,125,4408,"Current","Timberlands","NZ",-38.44418,176.4734],["MB00000143","REHU","BC40_2","20 / 6","MP","P.RAD",2009,3.95,125,4120,"Current","Timberlands","NZ",-37.91392,176.53952],["MB00000144","WOOD","BC40_1","23 / 1","MP","P.RAD",2009,5.45,125,4275,"Abandoned","Manulife","NZ",-36.49811,174.19612],["MB00000145","WILL","BC38_8","7 / 1","P","P.RAD",2008,4.26,102,3814,"Abandoned","Forestry Corp.","NSW",-36.84303,149.20347],["MB00000148","NUND","BC38_5","47 / 1","P","P.RAD",2008,9.83,160,5945,"Abandoned","Forestry Corp.","NSW",-31.47615,151.22292],["MB00000149","WILL","BC38_7","7 / 2","P","P.RAD",2008,4.05,120,4399,"Abandoned","Forestry Corp.","NSW",-35.78076,147.70021],["MB00000150","VULC","BC38_2","360 / 1","P","P.RAD",2008,12.86,220,8741,"Current","Forestry Corp.","NSW",-33.93678,149.83505],["MB00000151","VULC","BC38_2","360 / 1","P","P.RAD",2008,12.86,220,8741,"Current","Forestry Corp.","NSW",-33.93628,149.83167],["MB00000154","WILL","BC38_6","7 / 3","P","P.RAD",2008,2.79,120,4134,"Abandoned","Forestry Corp.","NSW",-35.77518,147.72417],["MB00000155","BOND","BC38_4","100 / 1","P","P.RAD",2008,6.48,120,4708,"Current","Forestry Corp.","NSW",-37.12137,149.16275],["MB00000156","SUNN","BC38_3","222 / 1","P","P.RAD",2008,6.24,120,4521,"Current","Forestry Corp.","NSW",-33.41531,149.78676],["MB00000157","SUNN","BC38_3","222 / 1","P","P.RAD",2008,6.24,120,4521,"Current","Forestry Corp.","NSW",-33.41563,149.78853],["MB00000158","BUCC","BC38_1","1071 / 1","P","P.RAD",2008,11.25,240,9350,"Current","Forestry Corp.","NSW",-35.21791,148.48837],["MB00000160","LONG","BC37_3","20 / 1","MP","P.RAD",2008,6.97,125,4231,"Current","Matariki Rayonier","NZ",-46.1973,168.0047],["MB00000159","LONG","BC37_3","20 / 1","MP","P.RAD",2008,6.97,125,4231,"Current","Matariki Rayonier","NZ",-46.19973,168.00181],["MB00000161","MHIA","BC37_2","501 / 1","MP","P.RAD",2008,2.63,75,2290,"Current","Ernslaw One","NZ",-37.91555,178.20588],["MB00000162","MAKO","BC37_1","200 / 1","MP","P.RAD",2008,1.73,50,1907,"Current","Ernslaw One","NZ",-38.15434,178.14509],["MB00000163","AKAT","BC36_4","162 / 1","MP","P.RAD",2008,6.06,125,3093,"Abandoned","Wenita Forest Products","NZ",-46.10423,170.02113],["MB00000165","GLDN","BC36_3","90 / 15","MP","P.RAD",2008,5.1,45,3597,"Current","One Forty One","NZ",-41.53281,172.91543],["MB00000166","GLDN","BC36_3","90 / 15","MP","P.RAD",2008,5.1,80,3597,"Current","One Forty One","NZ",-41.53792,172.91557],["MB00000167","KINL","BC36_2","145 / 78","MP","P.RAD",2008,5.49,125,4482,"Current","Manulife","NZ",-38.26596,176.07431],["MB00000168","GAMM","BC36_1","2 / 1","MP","P.RAD",2008,4.24,125,4099,"Current","Manulife","NZ",-35.58745,173.76289],["MB00000169","SF18","BC35_4","5029 / 1","D","P.RAD",2007,2.62,75,2579,"Current","Manulife","NZ",-37.92037,176.17573],["MB00000170","KANG","BC35_3","76 / 1","D","P.RAD",2007,2.85,75,2535,"Current","Timberlands","NZ",-38.53325,176.65784],["MB00000171","KINL","BC35_2","258 / 87","D","P.RAD",2007,2.06,50,1722,"Current","Manulife","NZ",-38.29642,175.6908],["MB00000174","MHIN","BC35_1","1 / 5","D","P.RAD",2007,3.42,75,2624,"Current","Matariki Rayonier","NZ",-38.33329,176.77012],["MB00000175","MHIN","BC35_1","1 / 5","D","P.RAD",2007,3.42,75,2624,"Current","Matariki Rayonier","NZ",-38.3332,176.76754],["MB00000176","AKAT","BC34_5","163 / 5","C","P.RAD",2007,5.66,125,4500,"Abandoned","Wenita Forest Products","NZ",-46.08902,170.05875],["MB00000177","AKAT","BC34_5","163 / 5","C","P.RAD",2007,5.66,125,4500,"Abandoned","Wenita Forest Products","NZ",-46.09092,170.05799],["MB00000178","GLDN","BC34_4","79 / 5","MP","P.RAD",2007,5.71,125,3622,"Current","One Forty One","NZ",-41.64912,172.86144],["MB00000179","KANG","BC34_2","1061 / 7","MP","P.RAD",2007,4.43,125,3903,"Current","Timberlands","NZ",-38.39204,176.49797],["MB00000180","SF18","BC28_3","5029 / 2","C","P.RAD",2004,6.56,120,4164,"Current","Manulife","NZ",-37.92006,176.20696],["MB00000181","OPOU","BC34_1","15 / 1","MP","P.RAD",2007,4.73,100,2193,"Current","Manulife","NZ",-35.72366,173.7872],["MB00000184","CAST","BC33_2","138 / 1","CY","P.RAD",2007,1.99,25,900,"Current","Timberlands Pacific","TAS",-41.33384,146.12031],["MB00000185","OONA","BC33_1","66 / 45","CY","P.RAD",2007,2.34,254,898,"Abandoned","Timberlands Pacific","TAS",-41.19228,145.59793],["MB00000186","KANG","BC32_1","1090 / 12","C","P.RAD",2006,6.89,68,1915,"Current","Timberlands","NZ",-38.41781,176.5524],["MB00000187","BOND","BC30_8","536 / 1","P","P.RAD",2005,4.51,84,3360,"Current","Forestry Corp.","NSW",-37.07603,149.11377],["MB00000188","MHER","BC62_3","22 / 2","PP","P.RAD",2016,2.14,35,1240,"Current","Matariki Rayonier","NZ",-46.36044,169.10749],["MB00000189","MHER","BC62_3","22 / 2","PP","P.RAD",2016,2.14,25,871,"Current","Matariki Rayonier","NZ",-46.36189,169.10848],["MB00000190","CANO","BC30_7","533 / 1","P","P.RAD",2005,5.29,120,4599,"Current","Forestry Corp.","NSW",-33.49035,149.03029],["MB00000191","NUND","BC30_6","51 / 1","P","P.RAD",2005,3.33,80,3024,"Abandoned","Forestry Corp.","NSW",-31.47209,151.23167],["MB00000192","RUAT","BC30_4","442 / 9","MP","P.RAD",2006,4.06,75,2700,"Current","Ernslaw One","NZ",-37.7126,178.25663],["MB00000200","MANG","BC30_3","92 / 1","MP","P.RAD",2006,2.71,50,1800,"Abandoned","Ernslaw One","NZ",-38.17951,177.89652],["MB00000201","MAHU","BC30_2","21 / 1","MP","P.RAD",2006,5.12,125,3833,"Current","Matariki Rayonier","NZ",-36.37454,174.54775],["MB00000202","MAHU","BC30_2","21 / 1","MP","P.RAD",2006,5.12,125,3833,"Current","Matariki Rayonier","NZ",-36.37716,174.54673],["MB00000203","HOKO","BC30_1","18 / 1","MP","P.RAD",2006,6.0,125,4145,"Current","Matariki Rayonier","NZ",-46.26022,168.62602],["MB00000204","BUCC","BC29_5","744 / 1","P","P.RAD",2005,3.82,80,3200,"Abandoned","Forestry Corp.","NSW",-35.20405,148.53175],["MB00000205","NUND","BC29_4","49 / 1","GL","P.RAD",2005,3.53,30,1811,"Abandoned","Forestry Corp.","NSW",-31.47878,151.2248],["MB00000206","CANO","BC29_3","533 / 2","GL","P.RAD",2005,4.53,30,2816,"Current","Forestry Corp.","NSW",-33.49446,149.03203],["MB00000207","KANG","BC29_2","1065 / 1","MP","P.RAD",2005,7.18,120,4194,"Current","Timberlands","NZ",-38.36777,176.49893],["MB00000208","RUAT","BC29_1","435 / 5","MP","P.RAD",2005,5.0,84,3024,"Current","Ernslaw One","NZ",-37.7157,178.26303],["MB00000209","RUAT","BC29_1","435 / 5","MP","P.RAD",2005,5.0,36,1296,"Current","Ernslaw One","NZ",-37.71715,178.26701],["MB00000210","MANG","BC19","21 / 8","IP","P.RAD",2003,1.54,14,1120,"Current","Ernslaw One","NZ",-38.26528,177.79186],["MB00000211","MOHA","BC28_1","140 / 7","P","P.RAD",2004,6.76,40,1440,"Current","Pan Pac","NZ",-39.10501,176.92155],["MB00000212","MOHA","BC28_1","140 / 7","P","P.RAD",2004,6.76,16,576,"Current","Pan Pac","NZ",-39.10247,176.923],["MB00000213","MOHA","BC28_1","140 / 7","P","P.RAD",2004,6.76,64,2304,"Current","Pan Pac","NZ",-39.10277,176.91932],["MB00000214","ROLL","BC28_4","1 / 1","P","P.RAD",2004,6.64,120,4320,"Current","Selwyn District","NZ",-43.62048,172.34684],["MB00000215","GREE","BC27_3","542 / 1","E","P.RAD",2003,3.07,20,1440,"Current","Forestry Corp.","NSW",-35.51799,148.04819],["MB00000216","VULC","BC27_2","521 / 1","E","P.RAD",2003,1.57,20,1800,"Abandoned","Forestry Corp.","NSW",-33.83175,149.68768],["MB00000217","GLDN","BC27_1","139 / 5","E","P.RAD",2003,4.76,92,3594,"Current","One Forty One","NZ",-41.4349,172.89373],["MB00000218","KANG","BC26","1072 / 1","E","P.RAD",2003,1.97,120,4320,"Current","Timberlands","NZ",-38.3803,176.52055],["MB00000219","TARA","BC25","69 / 5","E","P.RAD",2003,6.27,120,4320,"Current","Manulife","NZ",-38.18051,176.51941],["MB00000220","BERW","BC23","3 / 1","IP","P.RAD",2003,1.81,10,900,"Current","Wenita Forest Products","NZ",-45.96793,170.00846],["MB00000221","SLOP","BC22","111 / 1","IP","P.RAD",2003,1.63,7,1197,"Current","Matariki Rayonier","NZ",-46.29266,169.13158],["MB00000222","GLDN","BC21","139 / 6","IP","P.RAD",2003,1.09,14,1120,"Current","One Forty One","NZ",-41.43436,172.88792],["MB00000223","GLDN","BC21","139 / 6","IP","P.RAD",2003,1.09,14,1120,"Current","One Forty One","NZ",-41.4332,172.89488],["MB00000226","TARA","BC20","69 / 6","IP","P.RAD",2003,2.37,14,1120,"Current","Manulife","NZ",-38.14606,176.59664],["MB00000227","WOOD","BC_FR170_1","26 / 1","FT","P.RAD",1992,3.38,120,4320,"Current","Manulife","NZ",-36.7575,174.4019],["MB00000228","WOOD","BC_FR172_1","26 / 2","SP","P.RAD",1992,2.71,"","","Current","Manulife","NZ",-36.75944,174.40155],["MB00000239","RABB","BC20NE04AOL","10 / 8","A","P.RAD",2020,4.09,88,2640,"Current","PF Olsen","NZ",-41.27721,173.17079],["MB00000240","RABB","BC20NE04AOL","10 / 8","A","P.RAD",2020,4.09,43,1302,"Current","PF Olsen","NZ",-41.27687,173.16835],["MB00000242","CHAN","BC20CA05RMT","12 / 54","R","P.RAD",2020,0.4,9,288,"Current","Matariki Rayonier","NZ",-43.42125,172.68162],["MB00000243","PAYA","BC20TE01CTP","119 / 1","C","P.RAD",2020,1.98,90,3138,"Current","Timberlands Pacific","TAS",-41.0673,147.675],["MB00000244","BEUL","BC20TW02CTP","105 / 1","C","P.RAD",2020,2.15,98,3486,"Current","Timberlands Pacific","TAS",-41.45586,146.42902],["MB00000247","BROR","Purchas Road","1 / 1","Orchard","P.RAD",2004,6.21,7,5770,"Current","RPBC","NZ",-43.09564,172.71782],["MB00000249","MATA","BCConArc_5&6","2 / 1","R","P.RAD",2005,3.17,"",998,"Current","Daiken","NZ",-46.2269,168.84659],["MB00000250","GREE","BC20TU03CFC","3 / 1","C","P.RAD",2020,3.44,90,3185,"Current","Forestry Corp.","NSW",-35.49544,148.04929],["MB00000258","KANG","BC21BP02CKT","72 / 3","C","P.RAD",2021,5.54,160,5760,"Current","Timberlands","NZ",-38.5117,176.61315],["MB00000252","VITT","BC21BT05CFC","25 / 1","C","P.RAD",2021,3.66,40,1116,"Current","Forestry Corp.","NSW",-33.45216,149.35669],["MB00000256","VITT","BC21BT05CFC","25 / 1","C","P.RAD",2021,3.66,50,1584,"Current","Forestry Corp.","NSW",-33.45162,149.35741],["MB00000257","GREE","BC21TU06CFC","593 / 1","C","P.RAD",2021,2.86,88,3168,"Current","Forestry Corp.","NSW",-35.6646,147.96812],["MB00000259","TOKO","BC21OT03CCF","19040 / 1","C","P.RAD",2021,2.35,68,2448,"Current","City Forests","NZ",-46.21107,169.96227],["MB00000260","TERA","BC21TP01CTF","1 / 12","C","P.RAD",2021,2.22,64,2304,"Current","Lake Taupo Forest","NZ",-38.91488,175.92093],["MB00000261","GWAV","BC21HB04CPP","200 / 4","C","P.RAD",2021,2.09,68,2448,"Current","Pan Pac","NZ",-39.7439,176.27706],["MB00000262","GWAV","BC21HB07RPP","200 / 5","R","P.RAD",2021,0.27,10,353,"Current","Pan Pac","NZ",-39.74299,176.27699],["MB00000263","BOTT","BC21CA08RMT","4 / 2","R","P.RAD",2021,0.26,6,218,"Current","Matariki Rayonier","NZ",-43.45153,172.7017],["MB00000264","GLDN","BC22NE02CNF","61 / 1","C","P.RAD",2022,2.8,81,2916,"Current","One Forty One","NZ",-41.51519,172.89283],["MB00000266","PORO","BC22WR04CJK","117 / 6","C","","",2.49,72,2592,"Current","Juken NZ","NZ",-41.11996,175.81738],["MB00000267","MHER","BC22SD01CMT","2 / 1","C","","",2.67,77,2772,"Current","Matariki Rayonier","NZ",-46.36219,169.09835],["P194","","BC22SD01CMT","","C","","","",77,2772,"Current","Matariki Rayonier","NZ",-38.11043,178.22961],["MB00000265","KINW","BC22WK05CHN","87 / 1","C","P.RAD",2022,2.77,80,2880,"Current","Manulife","NZ",-38.35104,175.78745],["MB00000268","GWAV","BC22HB03CPP","201 / 1","C","","",2.77,80,2880,"Current","Pan Pac","NZ",-39.73722,176.28084],["MB00000269","BUCC","BC22TU08CFC","1228 / 1","C","","",4.85,90,3240,"Current","Forestry Corp.","NSW",-35.13879,148.36585],["MB00000270","BUCC","BC22TU08CFC","1228 / 1","C","","",4.85,90,3240,"Current","Forestry Corp.","NSW",-35.13948,148.36458],["MB00000271","ESSI","BC22BT07CFC","77 / 1","C","","",4.44,90,3240,"Current","Forestry Corp.","NSW",-33.81744,149.69617],["MB00000272","ESSI","BC22BT07CFC","77 / 1","C","","",4.44,90,3240,"Current","Forestry Corp.","NSW",-33.8187,149.6985],["MB00000273","ESSI","BC22BT07CFC","77 / 1","C","","",4.44,90,3240,"Current","Forestry Corp.","NSW",-33.81905,149.6991],["MB00000279","CHAN","BC22CA06AMT","12 / 57B","A","","",2.4,"","","Current","Matariki Rayonier","NZ",-43.41778,172.68368],["MB00000278","CHAN","BC22CA09RMT","12 / 57A","R","","",0.81,"","","Current","Matariki Rayonier","NZ",-43.41727,172.68391],["P204","","","","","","","","","","","","NZ",-41.52318,174.46273]]}</script>
+<script type="application/json" id="forests-data">[["AKAT","Wenita Forest Products","NZ",-46.10423,170.02113],["ASHL","Matariki Rayonier","NZ",-43.24303,172.58275],["ASHY","Daiken","NZ",-43.26839,172.63221],["BATH","Forestry Corp.","NSW",-33.32152,148.93559],["BERW","Wenita Forest Products","NZ",-46.00458,169.99728],["BEUL","Timberlands Pacific","TAS",-41.49654,146.41988],["BOND","Forestry Corp.","NSW",-37.07603,149.11377],["BOTT","Matariki Rayonier","NZ",-43.45153,172.7017],["BROR","RPBC","NZ",-43.09564,172.71782],["BUCC","Forestry Corp.","NSW",-35.21791,148.48837],["CANO","Forestry Corp.","NSW",-33.49446,149.03203],["CARA","Forestry Corp.","NSW",-35.74067,147.81414],["CAST","Timberlands Pacific","TAS",-41.33384,146.12031],["CHAN","Matariki Rayonier","NZ",-43.41772,172.68369],["CUTH","Tasman Pine","NZ",-41.30138,173.02595],["ESK","Pan Pac","NZ",-39.04425,176.8364],["ESSI","Forestry Corp.","NSW",-33.73302,149.68164],["GAMM","Manulife","NZ",-35.58745,173.76289],["GLDN","One Forty One","NZ",-41.64912,172.86144],["GREE","Forestry Corp.","NSW",-35.59061,148.02779],["GURN","Forestry Corp.","NSW",-33.91126,149.88264],["GWAV","Pan Pac","NZ",-39.71534,176.36607],["HOKO","Matariki Rayonier","NZ",-46.26022,168.62602],["HORO","Manulife","NZ",-38.21548,176.12466],["HUAN","Aratu Forests","NZ",-38.26175,178.03731],["KANG","Timberlands","NZ",-38.41781,176.5524],["KARA","Manulife","NZ",-35.70277,173.88726],["KINL","Manulife","NZ",-38.27098,175.97142],["KINW","Manulife","NZ",-38.35104,175.78745],["LEE","Tasman Pine","NZ",-41.38741,173.17113],["LKTP","Lake Taupo Forest","NZ",-38.92306,176.14657],["LONG","Matariki Rayonier","NZ",-46.19973,168.00181],["MAHU","Matariki Rayonier","NZ",-36.37454,174.54775],["MAKO","Ernslaw One","NZ",-38.15434,178.14509],["MANG","Ernslaw One","NZ",-38.26528,177.79186],["MATA","Daiken","NZ",-46.2269,168.84659],["MHER","Matariki Rayonier","NZ",-46.3611,169.1387],["MHIA","Ernslaw One","NZ",-37.91555,178.20588],["MHIN","Matariki Rayonier","NZ",-38.33329,176.77012],["MOHA","Pan Pac","NZ",-39.073,176.97731],["MTAL","Wenita Forest Products","NZ",-45.75371,170.3966],["MTDV","Forestry Corp.","NSW",-33.89773,149.6051],["NGAM","Juken NZ","NZ",-41.04058,175.88293],["NGAR","One Forty One","NZ",-41.68447,173.20164],["NUND","Forestry Corp.","NSW",-31.47209,151.23167],["OONA","Timberlands Pacific","TAS",-41.19228,145.59793],["OPOU","Manulife","NZ",-35.72366,173.7872],["OTAE","Manulife","NZ",-35.5932,173.79962],["PAYA","Timberlands Pacific","TAS",-41.11296,147.71874],["PIPI","Manulife","NZ",-35.61455,173.92406],["PORO","Juken NZ","NZ",-41.11996,175.81738],["RABB","PF Olsen","NZ",-41.25338,173.11315],["RAUP","Ngati Porou Forests","NZ",-37.77987,178.35589],["REHU","Timberlands","NZ",-37.90958,176.51872],["ROLL","Selwyn District","NZ",-43.62048,172.34684],["ROTU","Manulife","NZ",-35.88903,173.78041],["RUAT","Ernslaw One","NZ",-37.71715,178.26701],["RUKU","Matariki Rayonier","NZ",-39.27237,176.68865],["SF18","Manulife","NZ",-37.92006,176.20696],["SLOP","Matariki Rayonier","NZ",-46.29266,169.13158],["SPRI","Timberlands Pacific","TAS",-41.26551,147.50941],["STOO","Timberlands Pacific","TAS",-41.38326,146.39325],["SUNN","Forestry Corp.","NSW",-33.41531,149.78676],["TAIR","Matariki Rayonier","NZ",-37.15484,175.86335],["TANG","Pan Pac","NZ",-39.36421,176.87655],["TARA","Manulife","NZ",-38.14606,176.59664],["TAUP","Lake Taupo Forest","NZ",-38.98271,175.62967],["TEMA","Aratu Forests","NZ",-38.23754,178.20976],["TERA","Lake Taupo Forest","NZ",-38.91488,175.92093],["TINU","Juken NZ","NZ",-40.87187,176.13769],["TOKM","Ernslaw One","NZ",-38.20859,178.13686],["TOKO","City Forests","NZ",-46.21148,169.95353],["VITT","Forestry Corp.","NSW",-33.45162,149.35741],["VULC","Forestry Corp.","NSW",-33.93678,149.83505],["WHAR","Juken NZ","NZ",-38.92613,177.88489],["WILL","Forestry Corp.","NSW",-36.84303,149.20347],["WOOD","Manulife","NZ",-36.75944,174.40155]]</script>
+<script>
+// ---- Templates: from the signed-off RPBC field H&S templates (Nov 2026) ----
+const MATRIX = {"1,1":1,"1,2":1,"1,3":2,"1,4":3,"2,1":1,"2,2":2,"2,3":3,"2,4":4,"3,1":2,"3,2":3,"3,3":4,"3,4":5,"4,1":3,"4,2":4,"4,3":5,"4,4":6};
+const PRIORITY = {1:"Very high",2:"High",3:"Substantial",4:"Moderate",5:"Low",6:"Very low"};
+const prio = (c, l) => MATRIX[c + "," + l] || null;
+
+const JOBS = [
+  {id:"survival", name:"Survival survey"},
+  {id:"planting", name:"Planting"},
+  {id:"measurement", name:"Measurement / sampling"},
+  {id:"inspection", name:"Site inspection"},
+  {id:"drone", name:"Drone work"}
+];
+
+const ALONE = [
+  {id:"mandown", kind:"check", text:"Man-down device switched on, tested and linked to monitoring"},
+  {id:"mandownTo", kind:"text", text:"Man-down alerts go to (name and phone)"},
+  {id:"satmsg", kind:"check", text:"Satellite messenger / EPIRB carried and charged (backup where no coverage)"},
+  {id:"vehicleGps", kind:"gps", text:"Vehicle parked at"},
+  {id:"interval", kind:"text", text:"Check-in interval", ph:"e.g. every 2 hours, plus arrival and departure"},
+  {id:"latest", kind:"time", text:"Latest check-in time before the alarm is raised"},
+  {id:"plan", kind:"area", text:"Work plan: rows or plots to cover, route in and out"},
+  {id:"noHighRisk", kind:"check", text:"No high-risk tasks alone (steep ground near bluffs, crossing flooded streams)", sub:"Solo drone flights are allowed within line of sight."}
+];
+
+const DAY = [
+  {id:"date", kind:"date", text:"Date"},
+  {id:"leader", kind:"text", text:"Crew leader"},
+  {id:"crew", kind:"text", text:"Crew members", crewOnly:true},
+  {id:"firstAider", kind:"text", text:"First aider on crew", crewOnly:true},
+  {id:"vehicle", kind:"text", text:"Vehicle / rego"},
+  {id:"start", kind:"time", text:"Start time"},
+  {id:"checkin", kind:"text", text:"Check-in time and contact", ph:"e.g. 4:00 pm with office"},
+  {id:"coverage", kind:"select", text:"Cell coverage at site", opts:["","None","Weak","Good"]},
+  {id:"comms", kind:"text", text:"Other comms", ph:"RT channel; satellite messenger or EPIRB"},
+  {id:"weather", kind:"text", text:"Weather forecast and wind"},
+  {id:"mgrNotified", kind:"text", text:"Forest manager notified / access permit"},
+  {id:"activity", kind:"text", text:"Contractor activity or spraying in the block"},
+  {id:"medical", kind:"text", text:"Nearest medical centre"}
+];
+const DRONE_DAY = [
+  {id:"pilot", kind:"text", text:"Pilot"},
+  {id:"observer", kind:"text", text:"Observer (if any)"},
+  {id:"aircraft", kind:"select", text:"Aircraft", opts:["","DJI M350","DJI Mavic 3M","Other"]},
+  {id:"sensor", kind:"text", text:"Sensor"},
+  {id:"windKmh", kind:"number", text:"Wind at take-off (km/h)"}
+];
+
+const CHECKS_COMMON = [
+  {id:"fit", text:"Everyone fit for work: rested, not impaired, medication disclosed"},
+  {id:"vehicle", text:"Vehicle circle check done (tyres, lights, fluids)"},
+  {id:"firstaid", text:"First aid kit and satellite messenger/EPIRB packed and charged"},
+  {id:"comms", text:"Comms tested at the work site (phone, RT or satellite messenger)"},
+  {id:"checkin", text:"Check-in time and contact agreed"},
+  {id:"mgr", text:"Forest manager contacted; no active harvesting or spraying in the block (or re-entry time passed)"},
+  {id:"weather", text:"Weather checked; no warnings for wind, heavy rain or storms"},
+  {id:"ppe", text:"Sun protection, sturdy footwear, hi-vis and clothing for conditions"},
+  {id:"briefed", text:"Crew briefed on the hazards in section 4"}
+];
+const VEHICLE_KIT = [
+  {id:"kitSleeping", text:"Sleeping bag", kit:true},
+  {id:"kitJumper", text:"Jumper cables", kit:true},
+  {id:"kitSpade", text:"Spade", kit:true},
+  {id:"kitFood", text:"Dried food", kit:true},
+  {id:"kitStrop", text:"Recovery strop", kit:true},
+  {id:"kitFire", text:"Fire extinguisher", kit:true},
+  {id:"kitWater", text:"Drinking water", kit:true}
+];
+const CHECKS_JOB = {
+  planting:[{id:"plantContractor", text:"Planting contractor (engaged by the forestry company) — H&S plan sighted and crew briefed on RPBC's work and site hazards", sub:"Contract crews are engaged and paid by the forestry company."}],
+  measurement:[
+    {id:"tools", text:"Core drill (Milwaukee SuperHawg), IML Resi and ST300 checked: bits and needle sharp and secure, batteries charged and undamaged"},
+    {id:"measPpe", text:"Eye protection, hearing protection and gloves for drilling and hammer work"},
+    {id:"measDrone", text:"If the M350 or Mavic 3M is flown, Drone work is also ticked above"}
+  ],
+  inspection:[
+    {id:"joint", text:"Meeting arranged with forest manager or landowner (if a joint inspection)"}
+  ]
+};
+
+const H = (id, name, inc, c, l, controls) => ({id, name, inc, c, l, controls});
+const HAZ_COMMON = [
+  H("crash","Vehicle crash","Other traffic and forestry trucks; poor roads; distraction; rollover",1,3,"Drive to conditions; RT on forestry roads; lights on; hands-free only; seatbelts; 4WD"),
+  H("impaired","Impaired driver","Fatigue on long trips; alcohol, drugs or medication",1,3,"Plan breaks; avoid 3–5am / 3–5pm; zero tolerance for impairment"),
+  H("stranded","Stranded or alone in a remote area","Vehicle breakdown; can't raise help",1,4,"Satellite messenger/EPIRB; RT; check-in time; supplies in vehicle"),
+  H("weather","Severe weather and natural hazards","Storms, flood, slips",1,4,"Check forecast; stop work if hazardous; don't cross flooded fords"),
+  H("contractorops","Contractor operations","Active machinery; spray re-entry",1,4,"Contact forest manager; stay out of active areas; check spray records"),
+  H("fitness","Fitness for work","Fatigue; impairment; medical conditions",1,4,"Pre-start check; disclose medication"),
+  H("sun","Sun, heat and cold","UV; heat stress; hypothermia; dehydration",2,3,"Hat, sunglasses, SPF 30; dress for conditions; carry water and food"),
+  H("slips","Slips, trips and falls","Uneven, steep or overgrown ground; slash between rows",3,2,"Sturdy footwear; clear routes; avoid bluff edges"),
+  H("lifting","Lifting gear into vehicles","Loading and unloading field gear",3,2,"Keep loads light; two-person lifts"),
+  H("public","Aggressive public or crime","Confrontation; vehicle break-in",2,4,"Don't engage; leave and call police; lock vehicle")
+];
+const HAZ_JOB = {
+  survival:[H("strainSurvey","Body strain in field work","Walking rows all day; data entry in fixed postures",3,2,"Breaks; rotate tasks; light gear")],
+  planting:[
+    H("strainPlant","Body strain from planting","Repeated bending; spade work; carrying loaded planting bags",3,2,"Rotate tasks; regular breaks; half-fill bags on steep ground"),
+    H("visitors","Contractors and visitors on site","Contract planting crews (engaged by the forestry company) not briefed on RPBC's work",2,3,"Coordinate with the forestry company and contractor; sighted H&S plan; contractor signs RPBC's sign-off"),
+    H("handTools","Hand injuries from tools","Spade cuts; blisters",4,2,"Gloves; tools in good condition"),
+    H("seedlings","Treated seedlings","Skin contact with fungicide or insecticide residue on stock",4,3,"Gloves; wash hands before eating")
+  ],
+  measurement:[
+    H("strainMeas","Body strain in field work","Carrying drill, Resi and ST300 between trees; repetitive drilling and bending",3,2,"Rotate tasks; breaks; share loads"),
+    H("noise","Noise","Core drill and Resi drilling all day",3,3,"Hearing protection; breaks from drilling"),
+    H("hammer","Hammer and probe strikes","ST300 hammer hitting hands; flying fragments",4,3,"Eye protection and gloves; hold probe with fingers clear"),
+    H("battery","Tool battery damage or fire","Tool batteries damaged in a fall or carried loose",4,3,"Inspect batteries; carry in a case; don't use if damaged")
+  ],
+  inspection:[
+    H("visitors","Contractors and visitors on site","Others joining the inspection not briefed",2,3,"Brief everyone on hazards; visitors sign the sign-off")
+  ],
+  drone:[
+    H("dMoving","Drone collision with moving objects","Manned aircraft, birds, traffic on roads",1,4,"Give way to aircraft; VHF listening watch; check NOTAMs and low-flying zones; permission near roads; climb to evade birds"),
+    H("dStatic","Drone collision with stationary objects","Powerlines, trees and canopy, RTH height too low",1,4,"Plan around lines (12 m clearance; never retrieve from live lines); safety flight; RTH above tallest trees"),
+    H("dLipo","Drone battery fire or shock","LiPo fire charging, damaged or after a crash",2,3,"LiPo bag; extinguisher or sand; don't charge warm or overnight"),
+    H("dRules","Drone rules and permissions","Aviation rules; landowner consent; flying over water",2,4,"Flight logged and approved; certified pilot; landowner consent"),
+    H("dPeople","Drone striking people or animals","Propellers at take-off/landing; bystanders; dogs and stock",3,3,"5–10 m standoff; no flying over people; take off away from animals"),
+    H("dControl","Drone loss of control","Link, GPS or interference loss; loss of line of sight; sun glare; Atti mode",3,3,"Failsafe = RTH; ≥10 satellites; observer with VHF"),
+    H("dEquip","Drone equipment failure","Loose or damaged props/arms; cold or low battery",3,3,"Pre-flight inspection; battery ≥15 °C; RTH at 30–40%"),
+    H("dCond","Drone flight conditions","Wind, rain, low cloud, fading daylight",3,3,"No take-off over 43 km/h; abandon if weather turns"),
+    H("dPilot","Pilot fitness","Fatigue; controller strain",3,3,"IMSAFE check; neck strap; rotate pilots")
+  ]
+};
+
+const DRONE_LISTS = {
+  nz:{title:"A. Planning (CAA, New Zealand)", items:[
+    ["aRule","Flight under Part 101 or Part 102; if Part 102, the operator's procedures are followed"],
+    ["aWx","Weather suitable — cloud base, wind and rain recorded"],
+    ["aVnc","VNC and AIP supplements checked"],
+    ["aNotam","NOTAMs checked (note any that affect the flight)"],
+    ["aConsent","Landowner/occupier consent obtained (who, date and method)"],
+    ["aDay","Enough daylight to finish the job"],
+    ["aCtl","Controlled airspace? If yes, Airshare approval number recorded"],
+    ["aSua","Special use airspace? If yes, approval from the administering authority"],
+    ["a4km","Within 4 km of an aerodrome or helipad? If yes, operator notified and observer briefed"],
+    ["a400","Flight stays at or below 400 ft AGL"]]},
+  au:{title:"A. Planning (CASA, Australia)", items:[
+    ["auReg","Drone registered with CASA, and pilot holds operator accreditation or a remote pilot licence (RePL)"],
+    ["auReoc","Research flight on the landowner's land: no ReOC needed (confirmed with CASA by Will Stout, Nov 2026). Otherwise fly under a ReOC and follow its procedures"],
+    ["auApp","CASA-verified drone safety app checked for airspace and local restrictions"],
+    ["auPerm","Landowner or forest manager permission obtained; national park or wildlife-area approvals if needed"],
+    ["auSoc","Standard operating conditions met: line of sight, at or below 120 m, at least 30 m from people, not over populous areas, daylight, one drone per pilot, clear of controlled aerodromes"],
+    ["auWx","Weather suitable — cloud base, wind and rain recorded"]]},
+  b:{title:"B. Pre-flight", items:[
+    ["bObs","Hazards and flight plan discussed with observer (if any); VHF radio tuned to the area's frequency"],
+    ["bFire","Fire suppression ready (extinguisher, fire blanket or sand) and who uses it"],
+    ["bWind","Wind under 43 km/h; mobile coverage noted"],
+    ["bArea","Hi-vis on, signage up, take-off area secured"],
+    ["bBatt","Controller, tablet and drone batteries charged; antennas oriented"],
+    ["bProps","Props secure, undamaged and tight; arms, legs and airframe secure"],
+    ["bSensor","Sensor attached, SD card in and cleared, lens clean and cap off"],
+    ["bLink","RTK on (if used); controller and drone connected; calibration done if needed"],
+    ["bSats","At least 10 satellites; no errors or warnings on the controller"],
+    ["bRth","RTH height (and shield height if shielded) set above the tallest obstacle"],
+    ["bImsafe","Pilot IMSAFE check done"],
+    ["bCcc","CCC check: hover 10 s, climb to about 5 m, test controls"]]},
+  c:{title:"C. Post-flight (tick at end of flying)", post:true, items:[
+    ["cData","Data collected and backed up"],
+    ["cDefects","Defects logged for inspection"],
+    ["cAtc","ATC notified of flight end (if applicable)"],
+    ["cHaz","New hazards added to section 5"]]}
+};
+
+const EMERGENCY = [
+  {id:"meet", kind:"text", text:"Meeting point for emergency services", ph:"e.g. forest gate on main road"},
+  {id:"heli", kind:"text", text:"Helicopter landing spot (if more than 60 min to a medical centre)"},
+  {id:"kit", kind:"text", text:"First aid kit location"}
+];
+const COUNTRY = {
+  NZ:{label:"New Zealand", emerg:"111", regulator:"WorkSafe NZ", phone:"0800 030 040", extra:""},
+  NSW:{label:"New South Wales", emerg:"000", regulator:"SafeWork NSW", phone:"13 10 50", extra:""},
+  TAS:{label:"Tasmania", emerg:"000", regulator:"WorkSafe Tasmania", phone:"1300 366 322", extra:"From outside Tasmania: 03 6166 4600. Electric shocks also go to TasNetworks on 13 2004."}
+};
+
+// ---- App ----
+const $ = (s, r = document) => r.querySelector(s);
+const esc = v => String(v == null ? "" : v).replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;","\"":"&quot;","'":"&#39;"}[c]));
+const store = {
+  get(k, d) { try { const v = localStorage.getItem(k); return v ? JSON.parse(v) : d; } catch (e) { return d; } },
+  set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} }
+};
+const pad = n => String(n).padStart(2, "0");
+const today = () => { const d = new Date(); return d.getFullYear() + "-" + pad(d.getMonth() + 1) + "-" + pad(d.getDate()); };
+const nowIso = () => new Date().toISOString();
+const fmtTime = iso => { if (!iso) return ""; const d = new Date(iso); return d.toLocaleDateString(undefined, {day:"numeric", month:"short"}) + " " + pad(d.getHours()) + ":" + pad(d.getMinutes()); };
+const newId = () => "f" + Date.now().toString(36) + Math.random().toString(36).slice(2, 7);
+const pill = (p) => p ? `<span class="pill p${p}">${p} ${esc(PRIORITY[p])}</span>` : "";
+
+// Sites
+const RAW = JSON.parse(document.getElementById("sites-data").textContent);
+const SITES = RAW.rows.map(r => Object.fromEntries(RAW.fields.map((f, i) => [f, r[i]])));
+const SITE = Object.fromEntries(SITES.map(s => [s.id, s]));
+const FORESTS = JSON.parse(document.getElementById("forests-data").textContent).map(([code, manager, country, lat, lon]) => ({code, manager, country, lat, lon}));
+$("#ns-forest").innerHTML = `<option value="">Choose a forest…</option><option value="__new">New forest (not in the list)</option>` + FORESTS.map(f => `<option value="${esc(f.code)}">${esc(f.code)} — ${esc(f.manager || "manager unknown")} (${esc(f.country)})</option>`).join("");
+$("#ns-forest").addEventListener("change", e => { $("#nf").hidden = e.target.value !== "__new"; });
+$("#site-source").textContent = "GeoMaster snapshot · " + SITES.length + " patches";
+
+// Form state
+const blank = () => ({ id:newId(), alone:false, aloneData:{}, jobs:[], sites:[], newSites:[], hazardsRead:false, preDone:false, droneDone:false, aloneDone:false, day:{date:today()}, droneDay:{}, checks:{}, hazards:{}, drone:{}, nh:[], em:{}, sign:[{name:"", role:"Crew", company:"", agreed:false, time:""}] });
+let S = Object.assign(blank(), store.get("rpbc.draft", {}));
+(S.newSites || []).forEach(s => { SITE[s.id] = s; });
+let saveTimer = null;
+const saveDraft = () => { clearTimeout(saveTimer); saveTimer = setTimeout(() => { store.set("rpbc.draft", S); $("#form-status").textContent = "Draft saved on this phone"; }, 300); };
+
+function setPath(obj, path, val) {
+  const parts = path.split(".");
+  let o = obj;
+  for (let i = 0; i < parts.length - 1; i++) { const k = parts[i]; if (o[k] == null) o[k] = {}; o = o[k]; }
+  o[parts[parts.length - 1]] = val;
+}
+function getPath(obj, path) { return path.split(".").reduce((o, k) => (o == null ? undefined : o[k]), obj); }
+
+// Derived template for the current jobs and sites
+const countries = () => { const c = new Set(S.sites.map(id => (SITE[id] || {}).country || "NZ")); if (!c.size) c.add("NZ"); return [...c]; };
+const hasDrone = () => S.jobs.includes("drone");
+function checksFor(jobs) {
+  const out = [...CHECKS_COMMON, ...VEHICLE_KIT]; const seen = new Set(out.map(c => c.id));
+  jobs.forEach(j => (CHECKS_JOB[j] || []).forEach(c => { if (!seen.has(c.id)) { seen.add(c.id); out.push(c); } }));
+  return out;
+}
+function hazardsFor(jobs) {
+  const m = new Map();
+  const add = h => { const p = prio(h.c, h.l); const cur = m.get(h.id); if (!cur || p < cur.p) m.set(h.id, Object.assign({}, h, {p})); };
+  if (jobs.length) HAZ_COMMON.forEach(add);
+  jobs.forEach(j => (HAZ_JOB[j] || []).forEach(add));
+  return [...m.values()].sort((a, b) => a.p - b.p || a.c - b.c);
+}
+function droneListsFor(cs) {
+  const out = [];
+  if (cs.includes("NZ")) out.push(["nz", DRONE_LISTS.nz]);
+  if (cs.some(c => c !== "NZ")) out.push(["au", DRONE_LISTS.au]);
+  out.push(["b", DRONE_LISTS.b]);
+  return out;
+}
+
+// Field builder
+function field(f, base, val) {
+  const id = "f-" + base.replace(/\./g, "-") + "-" + f.id;
+  const bind = base + "." + f.id;
+  const v = val == null ? "" : val;
+  let ctl;
+  if (f.kind === "select") ctl = `<select id="${id}" data-bind="${bind}">${f.opts.map(o => `<option value="${esc(o)}"${o === v ? " selected" : ""}>${esc(o || "Choose…")}</option>`).join("")}</select>`;
+  else if (f.kind === "area") ctl = `<textarea id="${id}" data-bind="${bind}">${esc(v)}</textarea>`;
+  else ctl = `<input id="${id}" data-bind="${bind}" type="${f.kind === "text" ? "text" : f.kind}" value="${esc(v)}"${f.ph ? ` placeholder="${esc(f.ph)}"` : ""}${f.kind === "number" ? ' inputmode="numeric" min="0"' : ""}>`;
+  return `<label class="fld" for="${id}">${esc(f.text)}${ctl}</label>`;
+}
+function checkItem(id, text, sub, bind, checked) {
+  return `<li><label class="check" for="${id}"><input type="checkbox" id="${id}" data-bind="${bind}"${checked ? " checked" : ""}><span class="t">${esc(text)}${sub ? `<span class="sub">${esc(sub)}</span>` : ""}</span></label></li>`;
+}
+
+function readList(items) { return `<ul class="readlist">${items.map(c => `<li>${esc(c.text)}${c.sub ? `<span class="sub">${esc(c.sub)}</span>` : ""}</li>`).join("")}</ul>`; }
+function confirmTick(id, text, bind, checked) { return `<ul class="checklist">${checkItem(id, text, "", bind, checked)}</ul>`; }
+// ---- Renderers ----
+function renderAlone() {
+  $("#alone").checked = !!S.alone;
+  const body = $("#alone-body");
+  body.hidden = !S.alone;
+  if (!S.alone) { body.innerHTML = ""; return; }
+  const A = S.aloneData;
+  const checks = [], fields = [];
+  ALONE.forEach(f => {
+    if (f.kind === "check") checks.push(f);
+    else if (f.kind === "gps") {
+      fields.push(`<div class="fld" style="grid-column:1/-1">${esc(f.text)}
+        <div class="row"><input type="text" id="al-gps" data-bind="aloneData.vehicleGps" value="${esc(A.vehicleGps || "")}" placeholder="-38.51170, 176.61315" class="mono" style="flex:1 1 200px">
+        <button class="btn pine small" type="button" id="gps-btn">Capture GPS</button>
+        <button class="btn small" type="button" id="gps-site"${S.sites.length ? "" : " disabled"}>Use patch location</button></div>
+        <span class="sub lead" id="gps-msg" style="font-weight:400"></span>${A.vehicleGps ? `<a href="${esc(mapUrl(A.vehicleGps))}" target="_blank" rel="noopener" style="font-weight:600">Open vehicle location in Google Maps</a>` : ""}</div>`);
+    } else fields.push(field(f, "aloneData", A[f.id]));
+  });
+  body.innerHTML = `<p class="lead">All of these are needed before you start. If the man-down alarm fires or a check-in is missed, your contact tries 3 times, then sends the nearest person to the saved vehicle location and calls ${esc(countries().map(c => COUNTRY[c].emerg).filter((v, i, a) => a.indexOf(v) === i).join(" / "))}.</p>
+    ${readList(checks)}${confirmTick("al-all", "All of the above are in place", "aloneDone", S.aloneDone)}<div class="grid2">${fields.join("")}</div>`;
+}
+function mapUrl(txt) {
+  const m = String(txt).match(/(-?\d+(?:\.\d+)?)\s*[, ]\s*(-?\d+(?:\.\d+)?)/);
+  return m ? `https://www.google.com/maps?q=${m[1]},${m[2]}` : "https://www.google.com/maps";
+}
+function renderJobs() {
+  $("#jobs").innerHTML = JOBS.map(j => `<button type="button" class="chip" data-job="${j.id}" aria-pressed="${S.jobs.includes(j.id)}">${esc(j.name)}</button>`).join("");
+}
+function renderSiteResults() {
+  const q = $("#site-q").value.trim().toLowerCase();
+  const list = $("#site-results");
+  if (!q) { list.hidden = true; list.innerHTML = ""; return; }
+  const words = q.split(/\s+/);
+  const hits = SITES.filter(s => { const hay = [s.forest, s.stand, s.cpt, s.manager, s.trial, s.country, s.id].join(" ").toLowerCase(); return words.every(w => hay.includes(w)); }).slice(0, 40);
+  list.hidden = false;
+  list.innerHTML = hits.length ? hits.map(s => `<button type="button" class="site-row" role="option" data-site="${esc(s.id)}">
+      <span class="a">${esc(s.forest)} · ${esc(s.stand)}</span>
+      <span class="c">${S.sites.includes(s.id) ? '<span class="pill ok">Added</span>' : (s.status === "Abandoned" ? '<span class="pill warn">Abandoned</span>' : "")}</span>
+      <span class="b">${esc(s.cpt ? "Cpt " + s.cpt + " · " : "")}${esc(s.manager)} · ${esc(s.country)}${s.year ? " · " + esc(s.year) : ""}</span></button>`).join("")
+    : `<p class="lead" style="padding:8px">No patch matches "${esc(q)}". Check the forest code, or type the stand name.</p>`;
+}
+function renderSiteCards() {
+  const el = $("#site-cards");
+  if (!S.sites.length) { el.innerHTML = `<div class="empty">No patch picked yet. Search above and tap a patch to add it, or open "New trial site" to pick just the forest. Add several for an inspection or combined day.</div>`; return; }
+  el.innerHTML = S.sites.map(id => {
+    const s = SITE[id]; if (!s) return "";
+    const kv = [["Country / state", COUNTRY[s.country] ? COUNTRY[s.country].label : s.country], ["Forest", s.forest], ["Stand name", s.stand], ["Compartment / stand", s.cpt], ["Trial type", s.trial], ["Species / planted", [s.species, s.year].filter(Boolean).join(", ")], ["Area", s.area !== "" ? s.area + " ha" : ""], ["Plots / trees", [s.plots && s.plots + " plots", s.trees && Number(s.trees).toLocaleString() + " trees"].filter(Boolean).join(", ")], ["Forest manager", s.manager], [s.newForest ? "GPS" : s.isNew ? "GPS (forest centre)" : "GPS", s.lat !== "" ? s.lat + ", " + s.lon : ""]];
+    return `<div class="sitecard"><div class="top"><strong>${esc(s.forest)} · ${esc(s.stand)}</strong>${s.isNew ? (s.newForest ? '<span class="pill p4">New forest</span>' : "") + '<span class="pill p4">New trial</span>' : s.status === "Abandoned" ? '<span class="pill warn">Abandoned</span>' : '<span class="pill ok">' + esc(s.status || "Current") + "</span>"}<span style="margin-left:auto" class="row">${s.lat !== "" ? `<a href="https://www.google.com/maps?q=${esc(s.lat)},${esc(s.lon)}" target="_blank" rel="noopener">Map</a>` : ""}<button type="button" class="btn small" data-unsite="${esc(id)}">Remove</button></span></div>
+      <dl class="kv">${kv.filter(x => x[1] !== "" && x[1] != null).map(([k, v]) => `<div><dt>${esc(k)}</dt><dd${k.startsWith("GPS") ? ' class="mono"' : ""}>${esc(v)}</dd></div>`).join("")}</dl></div>`;
+  }).join("");
+}
+function renderDay() {
+  $("#day").innerHTML = DAY.filter(f => !(S.alone && f.crewOnly)).map(f => field(f, "day", S.day[f.id])).join("") +
+    `<div class="fld">Emergency number<div style="font-size:1.3rem;font-family:var(--display);color:var(--fg)">${esc(countries().map(c => COUNTRY[c].emerg).filter((v, i, a) => a.indexOf(v) === i).join(" / "))}</div></div>`;
+  const dd = $("#drone-day"); dd.hidden = true; dd.innerHTML = "";
+}
+function renderPre() {
+  const list = checksFor(S.jobs);
+  $("#pre").innerHTML = `<li>${readList(list.filter(c => !c.kit))}</li><li><h3 class="subhead">Vehicle kit on board</h3>${readList(list.filter(c => c.kit))}</li>` +
+    checkItem("pc-all", "All pre-start checks are done and the vehicle kit is on board", "", "preDone", S.preDone);
+}
+function renderHz() {
+  const list = hazardsFor(S.jobs);
+  $("#hz").innerHTML = list.length ? list.map(h => `<div class="hz" style="grid-template-columns:1fr">
+      <span class="name">${esc(h.name)} ${pill(h.p)}</span><span class="inc">${esc(h.inc)}</span><span class="ctl"><b>Controls:</b> ${esc(h.controls)}</span></div>`).join("") +
+      `<ul class="checklist">${checkItem("hz-read", "I have read all the hazards and controls above and they are in place today", "", "hazardsRead", S.hazardsRead)}</ul>`
+    : `<div class="empty">Pick a job above and its hazards appear here.</div>`;
+}
+function renderDrone() {
+  const panel = $("#drone-panel");
+  panel.hidden = !hasDrone();
+  if (!hasDrone()) { $("#drone-lists").innerHTML = ""; return; }
+  $("#drone-lists").innerHTML = droneListsFor(countries()).map(([k, L]) => `<h3 class="subhead">${esc(L.title)}</h3>${readList(L.items.map(([id, t]) => ({text:t})))}`).join("") +
+    confirmTick("dr-all", "All drone planning and pre-flight checks are done", "droneDone", S.droneDone) +
+    `<p class="lead">Post-flight checks are in the end-of-day review in the team log.</p>`;
+}
+function renderNH() {
+  const opt = (v, sel) => ["", "1", "2", "3", "4"].map(o => `<option value="${o}"${String(sel || "") === o ? " selected" : ""}>${o ? (v + o) : "–"}</option>`).join("");
+  $("#nh tbody").innerHTML = S.nh.length ? S.nh.map((r, i) => {
+    const p = prio(r.c, r.l);
+    return `<tr><td><input type="text" data-bind="nh.${i}.desc" value="${esc(r.desc || "")}" aria-label="Hazard ${i + 1}"></td>
+      <td><select data-bind="nh.${i}.c" aria-label="Consequence">${opt("C", r.c)}</select></td>
+      <td><select data-bind="nh.${i}.l" aria-label="Likelihood">${opt("L", r.l)}</select></td>
+      <td id="nh-p-${i}">${pill(p)}</td>
+      <td><input type="text" data-bind="nh.${i}.controls" value="${esc(r.controls || "")}" aria-label="Controls"></td>
+      <td><button type="button" class="btn small" data-nhdel="${i}" aria-label="Remove hazard ${i + 1}">Remove</button></td></tr>`;
+  }).join("") : `<tr><td colspan="6" class="lead">None so far. Add any hazard you find on site that isn't listed in section 4.</td></tr>`;
+}
+function notifiableHtml(cs) {
+  return cs.map(c => { const C = COUNTRY[c]; return `<div class="callout"><b>Serious harm or a dangerous near miss (${esc(C.label)}):</b> call <b>${esc(C.emerg)}</b>, then tell the RPBC manager. Leave the scene undisturbed, except to help the injured or make it safe.</div>`; }).join("");
+}
+function renderEm() {
+  $("#em").innerHTML = EMERGENCY.map(f => field(f, "em", S.em[f.id])).join("");
+  const em = countries().map(c => COUNTRY[c].emerg).filter((v, i, a) => a.indexOf(v) === i).join(" / ");
+  $("#em-auto").innerHTML = `<div class="callout info"><b>If someone misses check-in:</b> call 3 times by phone/RT, then send the nearest person to the last known site and call ${esc(em)}.</div>` + notifiableHtml(countries());
+}
+function renderSign() {
+  $("#sign").innerHTML = S.sign.map((p, i) => `<div class="sig">
+    <label class="fld" for="sg-n-${i}">Name<input type="text" id="sg-n-${i}" data-bind="sign.${i}.name" value="${esc(p.name)}"></label>
+    <label class="fld" for="sg-r-${i}">Role<select id="sg-r-${i}" data-bind="sign.${i}.role">${["Crew","Visitor","Contractor"].map(o => `<option${p.role === o ? " selected" : ""}>${o}</option>`).join("")}</select></label>
+    <label class="fld" for="sg-c-${i}">Company<input type="text" id="sg-c-${i}" data-bind="sign.${i}.company" value="${esc(p.company)}" placeholder="RPBC"></label>
+    <label class="agree" for="sg-a-${i}"><input type="checkbox" id="sg-a-${i}" data-bind="sign.${i}.agreed"${p.agreed ? " checked" : ""}> I agree <span class="sigtime" id="sg-t-${i}">${esc(p.time ? fmtTime(p.time) : "")}</span></label>
+    ${S.sign.length > 1 ? `<button type="button" class="btn small" data-sgdel="${i}">Remove</button>` : "<span></span>"}</div>`).join("");
+}
+function renderAll() { renderAlone(); renderJobs(); renderSiteResults(); renderSiteCards(); renderDay(); renderPre(); renderHz(); renderDrone(); renderNH(); renderEm(); renderSign(); updateStatus(); }
+
+// ---- Validation ----
+function missing() {
+  const m = [];
+  if (!S.jobs.length) m.push("Pick at least one job");
+  if (!S.sites.length) m.push("Add at least one trial patch or new trial site");
+  if (!S.day.leader) m.push("Enter the crew leader (section 2)");
+  if (S.alone) { if (!S.aloneDone) m.push("Working alone: tick that all the controls are in place"); ALONE.forEach(f => { if (f.kind !== "check" && !S.aloneData[f.id]) m.push("Working alone: " + f.text); }); }
+  if (!S.preDone) m.push("Tick that all pre-start checks are done (section 3)");
+  if (hazardsFor(S.jobs).length && !S.hazardsRead) m.push("Tick that you have read all the hazards and controls (section 4)");
+  if (hasDrone()) {
+    if (!S.droneDone) m.push("Tick that all drone checks are done");
+  }
+  S.nh.forEach((r, i) => { const p = prio(r.c, r.l); if (r.desc && !p) m.push("New hazard " + (i + 1) + ": pick C and L"); if (p === 1) m.push("New hazard " + (i + 1) + " is Very high: stop work until it is controlled"); if (p === 2 && !r.controls) m.push("New hazard " + (i + 1) + " is High: add controls before starting"); });
+  if (!S.em.meet) m.push("Emergency plan: meeting point for emergency services");
+  if (!S.sign.some(p => p.name && p.agreed)) m.push("At least one person signs off (name and I agree)");
+  S.sign.forEach((p, i) => { if (p.name && !p.agreed) m.push(p.name + " has not ticked I agree"); });
+  return m;
+}
+function updateStatus() {
+  const pcAll = checksFor(S.jobs), hzAll = hazardsFor(S.jobs);
+  $("#pre-count").textContent = pcAll.length + " checks" + (S.preDone ? " · done" : "");
+  $("#hz-count").textContent = hzAll.length ? hzAll.length + " hazards" + (S.hazardsRead ? " · read" : "") : "";
+  const mp = $("#missing-panel");
+  if (!mp.hidden) { const m = missing(); $("#missing").innerHTML = m.map(x => `<li>${esc(x)}</li>`).join(""); if (!m.length) mp.hidden = true; }
+}
+
+// ---- Events (form) ----
+const viewNew = $("#view-new");
+viewNew.addEventListener("input", e => onBind(e.target, false));
+viewNew.addEventListener("change", e => onBind(e.target, true));
+function onBind(el, isChange) {
+  const path = el.dataset && el.dataset.bind; if (!path) return;
+  if (el.type === "checkbox" && !isChange) return;
+  let val = el.type === "checkbox" ? el.checked : el.value;
+  if (path.startsWith("nh.")) { const [, i, k] = path.split("."); S.nh[i][k] = val; if (k === "c" || k === "l") $("#nh-p-" + i).innerHTML = pill(prio(S.nh[i].c, S.nh[i].l)); }
+  else if (path.startsWith("sign.")) {
+    const [, i, k] = path.split("."); S.sign[i][k] = val;
+    if (k === "agreed") { S.sign[i].time = val ? nowIso() : ""; $("#sg-t-" + i).textContent = val ? fmtTime(S.sign[i].time) : ""; }
+  } else setPath(S, path, val);
+  if (path === "aloneData.vehicleGps" && isChange) renderAlone();
+  saveDraft(); updateStatus();
+}
+$("#alone").addEventListener("change", e => { S.alone = e.target.checked; renderAlone(); saveDraft(); updateStatus(); });
+$("#jobs").addEventListener("click", e => {
+  const b = e.target.closest("[data-job]"); if (!b) return;
+  const j = b.dataset.job;
+  S.jobs = S.jobs.includes(j) ? S.jobs.filter(x => x !== j) : [...S.jobs, j];
+  renderJobs(); renderDay(); renderPre(); renderHz(); renderDrone(); saveDraft(); updateStatus();
+});
+$("#site-q").addEventListener("input", renderSiteResults);
+$("#site-results").addEventListener("click", e => {
+  const b = e.target.closest("[data-site]"); if (!b) return;
+  const id = b.dataset.site;
+  if (!S.sites.includes(id)) S.sites.push(id);
+  $("#site-q").value = ""; renderSiteResults();
+  renderSiteCards(); renderAlone(); renderDay(); renderDrone(); renderEm(); saveDraft(); updateStatus();
+});
+$("#ns-add").addEventListener("click", () => {
+  const code = $("#ns-forest").value; if (!code) { toast("Choose a forest first"); return; }
+  const note = $("#ns-note").value.trim();
+  let f = FORESTS.find(x => x.code === code), newForest = false;
+  if (code === "__new") {
+    const name = $("#nf-name").value.trim(); if (!name) { toast("Type the new forest's name"); return; }
+    const g = $("#nf-gps").value.match(/(-?\d+(?:\.\d+)?)\s*[, ]\s*(-?\d+(?:\.\d+)?)/);
+    f = {code:name, manager:$("#nf-mgr").value.trim(), country:$("#nf-country").value, lat:g ? +g[1] : "", lon:g ? +g[2] : ""}; newForest = true;
+  }
+  const s = {id:"new-" + f.code.replace(/[^A-Za-z0-9]+/g, "") + "-" + Date.now().toString(36), forest:f.code, newForest, stand:"New trial" + (note ? " — " + note : ""), cpt:"", trial:"New", species:"", year:"", area:"", plots:"", trees:"", status:"New trial", manager:f.manager, country:f.country, lat:f.lat, lon:f.lon, isNew:true, note};
+  S.newSites = (S.newSites || []).concat([s]); SITE[s.id] = s; S.sites.push(s.id);
+  $("#ns-forest").value = ""; $("#ns-note").value = ""; ["#nf-name", "#nf-mgr", "#nf-gps"].forEach(x => { $(x).value = ""; }); $("#nf").hidden = true; $("#newsite").open = false;
+  renderSiteCards(); renderAlone(); renderDay(); renderDrone(); renderEm(); saveDraft(); updateStatus();
+});
+$("#site-cards").addEventListener("click", e => {
+  const b = e.target.closest("[data-unsite]"); if (!b) return;
+  S.sites = S.sites.filter(x => x !== b.dataset.unsite); S.newSites = (S.newSites || []).filter(x => x.id !== b.dataset.unsite);
+  renderSiteCards(); renderAlone(); renderDay(); renderDrone(); renderEm(); saveDraft(); updateStatus();
+});
+$("#alone-body").addEventListener("click", e => {
+  if (e.target.id === "gps-btn") captureGps();
+  if (e.target.id === "gps-site") { const s = S.sites.map(id => SITE[id]).find(x => x && x.lat !== ""); if (s) { S.aloneData.vehicleGps = s.lat + ", " + s.lon; renderAlone(); $("#gps-msg").textContent = "Patch location used. Change it if the vehicle is parked elsewhere."; saveDraft(); updateStatus(); } }
+});
+function captureGps() {
+  const msg = $("#gps-msg");
+  const fail = () => { msg.textContent = "This phone didn't share its location here. Type the coordinates (from Google Maps: long-press your spot, copy the numbers) or use the patch location."; };
+  if (!navigator.geolocation) return fail();
+  msg.textContent = "Getting location…";
+  try {
+    navigator.geolocation.getCurrentPosition(p => {
+      S.aloneData.vehicleGps = p.coords.latitude.toFixed(5) + ", " + p.coords.longitude.toFixed(5);
+      renderAlone(); $("#gps-msg").textContent = "Captured " + fmtTime(nowIso()) + " (±" + Math.round(p.coords.accuracy) + " m)."; saveDraft(); updateStatus();
+    }, fail, {enableHighAccuracy:true, timeout:15000, maximumAge:60000});
+  } catch (e) { fail(); }
+}
+$("#nh-add").addEventListener("click", () => { S.nh.push({desc:"", c:"", l:"", controls:""}); renderNH(); saveDraft(); updateStatus(); });
+$("#nh").addEventListener("click", e => { const b = e.target.closest("[data-nhdel]"); if (!b) return; S.nh.splice(+b.dataset.nhdel, 1); renderNH(); saveDraft(); updateStatus(); });
+$("#sign-add").addEventListener("click", () => { S.sign.push({name:"", role:"Crew", company:"", agreed:false, time:""}); renderSign(); saveDraft(); updateStatus(); });
+$("#sign").addEventListener("click", e => { const b = e.target.closest("[data-sgdel]"); if (!b) return; S.sign.splice(+b.dataset.sgdel, 1); renderSign(); saveDraft(); updateStatus(); });
+
+let clearArmed = false;
+$("#btn-clear").addEventListener("click", e => {
+  if (!clearArmed) { clearArmed = true; e.target.textContent = "Tap again to clear"; setTimeout(() => { clearArmed = false; e.target.textContent = "Start over"; }, 4000); return; }
+  clearArmed = false; e.target.textContent = "Start over";
+  S = blank(); store.set("rpbc.draft", S); $("#site-q").value = ""; $("#missing-panel").hidden = true; renderAll(); toast("Form cleared"); window.scrollTo(0, 0);
+});
+$("#btn-submit").addEventListener("click", async () => {
+  const m = missing();
+  if (m.length) { $("#missing-panel").hidden = false; updateStatus(); $("#missing-panel").scrollIntoView({behavior:"smooth", block:"center"}); return; }
+  const rec = buildRecord();
+  records[rec.id] = rec; outbox.push(rec.id); persist();
+  S = blank(); store.set("rpbc.draft", S); renderAll();
+  toast("Submitted. Work safe.");
+  location.hash = "#rec-" + rec.id;
+  flush();
+});
+function buildRecord() {
+  const cs = countries();
+  return {
+    id:S.id, status:"in-field", submittedAt:nowIso(), createdBy:userId || null,
+    jobs:S.jobs.slice(), jobNames:S.jobs.map(j => JOBS.find(x => x.id === j).name),
+    countries:cs, alone:!!S.alone, aloneData:S.alone ? Object.assign({}, S.aloneData, Object.fromEntries(ALONE.filter(f => f.kind === "check").map(f => [f.id, !!S.aloneDone]))) : {},
+    sites:S.sites.map(id => Object.assign({}, SITE[id])),
+    day:Object.assign({}, S.day), droneDay:{},
+    checks:checksFor(S.jobs).map(c => ({id:c.id, text:c.text, ok:!!S.preDone})),
+    hazardsRead:!!S.hazardsRead, hazards:hazardsFor(S.jobs).map(h => ({id:h.id, name:h.name, p:h.p, controls:h.controls, ok:!!S.hazardsRead})),
+    droneChecks:hasDrone() ? droneListsFor(cs).flatMap(([, L]) => L.items.map(([id, t]) => ({id, text:t, ok:!!S.droneDone}))) : [],
+    newHazards:S.nh.filter(r => r.desc).map(r => ({desc:r.desc, c:r.c, l:r.l, p:prio(r.c, r.l), controls:r.controls})),
+    em:Object.assign({}, S.em),
+    signoff:S.sign.filter(p => p.name).map(p => Object.assign({}, p)),
+    review:null
+  };
+}
+
+// ---- Records saved on this phone ----
+let records = store.get("rpbc.records", {});
+const userId = null;
+const persist = () => { store.set("rpbc.records", records); renderSync(); };
+const outbox = { push(){} , includes(){ return false; } };
+function flush() {}
+function renderSync() {
+  const el = $("#sync"); const n = Object.values(records).filter(r => !r.exportedAt || (r.status === "closed" && r.exportedStatus !== "closed")).length;
+  el.classList.toggle("off", n > 0);
+  el.textContent = n ? `${n} to save to OneDrive` : "All saved to OneDrive";
+}
+function allRecords() { return Object.values(records).sort((a, b) => (b.submittedAt || "").localeCompare(a.submittedAt || "")); }
+function statusPills(r) {
+  const needs = !r.exportedAt || (r.status === "closed" && r.exportedStatus !== "closed");
+  return (needs ? '<span class="pill warn">Not in OneDrive</span>' : '<span class="pill ok">In OneDrive</span>') +
+    (r.status === "closed" ? '<span class="pill ok">Closed</span>' : '<span class="pill warn">In the field</span>') +
+    (r.alone ? '<span class="pill p2">Alone</span>' : "") +
+    (r.review && r.review.incident === "yes" ? '<span class="pill p1">Incident</span>' : "");
+}
+function renderLog() {
+  const q = ($("#log-q").value || "").toLowerCase(); const f = $("#log-filter").value;
+  const list = allRecords().filter(r => (!f || r.status === f) && (!q || [r.day && r.day.leader, r.day && r.day.crew, ...(r.sites || []).map(s => s.forest + " " + s.stand + " " + s.manager), ...(r.jobNames || [])].join(" ").toLowerCase().includes(q)));
+  $("#log-count").textContent = list.length + " form" + (list.length === 1 ? "" : "s");
+  $("#loglist").innerHTML = list.length ? list.map(r => `<button type="button" class="logitem" data-rec="${esc(r.id)}">
+      <span class="when">${esc(r.day && r.day.date || "")} · submitted ${esc(fmtTime(r.submittedAt))}</span>
+      <span class="what">${esc((r.jobNames || []).join(" + "))} — ${esc(r.day && r.day.leader || "")}</span>
+      <span class="where">${esc((r.sites || []).map(s => s.forest + " " + s.stand).join(", "))}</span>
+      <span class="st">${statusPills(r)}</span></button>`).join("")
+    : `<div class="empty">No forms on this phone yet. Fill in a tailgate under New form and submit it; it appears here.</div>`;
+}
+$("#log-q").addEventListener("input", renderLog);
+$("#log-filter").addEventListener("change", renderLog);
+$("#loglist").addEventListener("click", e => { const b = e.target.closest("[data-rec]"); if (b) location.hash = "#rec-" + b.dataset.rec; });
+
+// ---- Record view and end-of-day review ----
+function kvHtml(pairs) { return `<dl class="kv">${pairs.filter(p => p[1]).map(([k, v]) => `<div><dt>${esc(k)}</dt><dd>${esc(v)}</dd></div>`).join("")}</dl>`; }
+function renderRecord(id) {
+  const r = allRecords().find(x => x.id === id);
+  const el = $("#view-record");
+  if (!r) { el.innerHTML = `<section class="panel"><h2>Form not found</h2><p class="lead">It isn't on this phone. Forms are saved on the phone they were filled in on.</p><div class="row"><a class="btn" href="#log">Back to my forms</a></div></section>`; return; }
+  const dayPairs = DAY.map(f => [f.text, r.day && r.day[f.id]]).concat(DRONE_DAY.map(f => [f.text, r.droneDay && r.droneDay[f.id]]), [["Drone operator / certificate", r.droneDay && r.droneDay.operator]]);
+  const alonePairs = r.alone ? ALONE.map(f => [f.text, f.kind === "check" ? (r.aloneData[f.id] ? "Yes" : "No") : r.aloneData[f.id]]) : [];
+  const ticks = arr => `<ul class="checklist">${(arr || []).map(c => `<li class="check" style="cursor:default"><span class="pill ${c.ok ? "ok" : "warn"}">${c.ok ? "Done" : "Not done"}</span><span class="t">${esc(c.text || c.name)}${c.p ? " " + pill(c.p) : ""}</span></li>`).join("")}</ul>`;
+  const rv = r.review;
+  const postFlight = (r.jobs || []).includes("drone") ? DRONE_LISTS.c.items : [];
+  el.innerHTML = `
+  <section class="panel detail"><div class="row"><a href="#log">← My forms</a><span style="margin-left:auto" class="row">${statusPills(r)}</span></div>
+    <h2>${esc((r.jobNames || []).join(" + "))}</h2>
+    <p class="lead">${esc(r.day.date || "")} · ${esc(r.day.leader || "")} · submitted ${esc(fmtTime(r.submittedAt))}</p>
+    ${r._error ? `<div class="callout">${esc(r._error)}</div>` : ""}
+    ${(r.sites || []).map(s => `<div class="sitecard"><div class="top"><strong>${esc(s.forest)} · ${esc(s.stand)}</strong><span class="pill ${s.status === "Abandoned" ? "warn" : "ok"}">${esc(s.status || "Current")}</span>${s.lat !== "" ? `<a style="margin-left:auto" href="https://www.google.com/maps?q=${esc(s.lat)},${esc(s.lon)}" target="_blank" rel="noopener">Map</a>` : ""}</div>${kvHtml([["Country / state", s.country], ["Compartment / stand", s.cpt], ["Trial type", s.trial], ["Forest manager", s.manager], ["GPS", s.lat !== "" ? s.lat + ", " + s.lon : ""]])}</div>`).join("")}
+  </section>
+  ${r.alone ? `<section class="panel alone"><header><h2>Working alone</h2></header>${kvHtml(alonePairs)}${r.aloneData.vehicleGps ? `<a href="${esc(mapUrl(r.aloneData.vehicleGps))}" target="_blank" rel="noopener">Vehicle location in Google Maps</a>` : ""}</section>` : ""}
+  <section class="panel"><header><h2>Day details</h2></header>${kvHtml(dayPairs)}</section>
+  <section class="panel"><header><h2>Pre-start checks</h2></header>${ticks(r.checks)}</section>
+  <section class="panel"><header><h2>Hazards and controls</h2></header>${ticks(r.hazards)}</section>
+  ${r.droneChecks && r.droneChecks.length ? `<section class="panel"><header><h2>Drone checks</h2></header>${ticks(r.droneChecks)}</section>` : ""}
+  ${r.newHazards && r.newHazards.length ? `<section class="panel"><header><h2>New hazards found</h2></header><div class="hzlist">${r.newHazards.map(h => `<div class="hz" style="grid-template-columns:1fr"><span class="name">${esc(h.desc)} ${pill(h.p)}</span><span class="ctl"><b>Controls:</b> ${esc(h.controls || "—")}</span></div>`).join("")}</div></section>` : ""}
+  <section class="panel"><header><h2>Emergency plan</h2></header>${kvHtml(EMERGENCY.map(f => [f.text, r.em && r.em[f.id]]))}${notifiableHtml(r.countries || ["NZ"])}</section>
+  <section class="panel"><header><h2>Sign-off</h2></header>${(r.signoff || []).map(p => `<div class="row"><b>${esc(p.name)}</b><span class="lead">${esc(p.role)}${p.company ? " · " + esc(p.company) : ""}</span><span class="sigtime">${p.agreed ? "Agreed " + esc(fmtTime(p.time)) : "Not agreed"}</span></div>`).join("")}</section>
+  <section class="panel" id="review"><header><h2>End-of-day review</h2>${rv ? `<span class="hint">Closed ${esc(fmtTime(rv.closedAt))}</span>` : ""}</header>
+    ${rv ? kvHtml([["All crew out and check-in made", rv.allOut ? "Yes" : "No"], ["Incidents, injuries or near misses", rv.incident === "yes" ? "Yes" : "No"], ["What happened", rv.incidentText], ["Did the controls work?", rv.controlsOk === "yes" ? "Yes" : "No"], ["Notes / new hazards for next time", rv.notes]]) + (rv.post && rv.post.length ? ticks(rv.post) : "")
+    : `${postFlight.length ? `<h3 class="subhead">Drone post-flight</h3>${readList(postFlight.map(([, t]) => ({text:t})))}<ul class="checklist">${checkItem("rv-post", "All post-flight checks are done", "", "", false)}</ul>` : ""}<ul class="checklist">${checkItem("rv-out", "All crew out of the block and check-in made", "", "", false)}</ul>
+      <div class="grid2">
+        <label class="fld" for="rv-inc">Any incidents, injuries or near misses?<select id="rv-inc"><option value="">Choose…</option><option value="no">No</option><option value="yes">Yes</option></select></label>
+        <label class="fld" for="rv-ok">Did the controls work?<select id="rv-ok"><option value="">Choose…</option><option value="yes">Yes</option><option value="no">No — noted below</option></select></label>
+      </div>
+      <div id="rv-inc-box" hidden><label class="fld" for="rv-inc-t">What happened (who, what, when, where)<textarea id="rv-inc-t"></textarea></label>${notifiableHtml(r.countries || ["NZ"])}</div>
+      <label class="fld" for="rv-notes">Notes, controls that didn't work, new hazards for next time<textarea id="rv-notes"></textarea></label>
+      <div class="row"><button class="btn pine" type="button" id="rv-close">Close the day</button><span class="lead" id="rv-msg"></span></div>
+      <p class="lead">Save the closed form to OneDrive: incident records must be kept for at least 5 years.</p>`}
+  </section>
+  <section class="panel"><div class="row"><button class="btn primary" type="button" id="rec-copy">Save to Files / OneDrive</button><button class="btn" type="button" id="rec-del">Delete from this phone</button><a class="btn" href="#log">Back to my forms</a></div>
+    <p class="lead">Tap Save, then choose <b>Save to Files</b> and pick your OneDrive folder (or choose OneDrive in the share sheet). Save again after closing the day.</p></section>`;
+  const inc = $("#rv-inc"); if (inc) inc.addEventListener("change", () => { $("#rv-inc-box").hidden = inc.value !== "yes"; });
+  const close = $("#rv-close"); if (close) close.addEventListener("click", () => closeDay(r, postFlight));
+  $("#rec-copy").addEventListener("click", () => saveCopy(r));
+  let delArmed = false;
+  $("#rec-del").addEventListener("click", e => {
+    if (!r.exportedAt && !delArmed) { delArmed = true; e.target.textContent = "Not in OneDrive yet. Tap again to delete"; return; }
+    if (!delArmed) { delArmed = true; e.target.textContent = "Tap again to delete"; return; }
+    delete records[r.id]; persist(); toast("Deleted from this phone"); location.hash = "#log";
+  });
+}
+function closeDay(r, postFlight) {
+  const msg = $("#rv-msg");
+  const incident = $("#rv-inc").value, ok = $("#rv-ok").value, out = $("#rv-out").checked;
+  const postOk = postFlight.length ? $("#rv-post").checked : true;
+  if (!out || !incident || !ok || !postOk) { msg.textContent = postFlight.length ? "Tick the post-flight checks and that all crew are out, and answer both questions." : "Tick that all crew are out, and answer both questions."; return; }
+  if (incident === "yes" && !$("#rv-inc-t").value.trim()) { msg.textContent = "Describe what happened."; return; }
+  const rec = Object.assign({}, r);
+  rec.review = {allOut:true, incident, incidentText:$("#rv-inc-t").value.trim(), controlsOk:ok, notes:$("#rv-notes").value.trim(), closedAt:nowIso(), closedBy:userId || null,
+    post:postFlight.map(([pid, t]) => ({id:pid, text:t, ok:postOk}))};
+  rec.status = "closed";
+  records[rec.id] = rec; if (!outbox.includes(rec.id)) outbox.push(rec.id); persist();
+  toast(incident === "yes" ? "Day closed. Incident logged. Save it to OneDrive." : "Day closed. Save it to OneDrive.");
+  route(); flush();
+}
+async function saveCopy(r) {
+  const rows = (arr) => (arr || []).map(c => `<tr><td>${c.ok ? "✓" : "✗"}</td><td>${esc(c.text || c.name)}${c.p ? " (" + c.p + " " + esc(PRIORITY[c.p]) + ")" : ""}</td></tr>`).join("");
+  const kv = obj => Object.entries(obj || {}).filter(([, v]) => v !== "" && v != null && typeof v !== "object").map(([k, v]) => `<tr><th>${esc(k)}</th><td>${esc(v)}</td></tr>`).join("");
+  const html = `<!doctype html><meta charset="utf-8"><title>RPBC tailgate ${esc(r.day.date)} ${esc(r.day.leader)}</title><style>body{font:14px system-ui;max-width:800px;margin:24px auto;padding:0 16px}table{border-collapse:collapse;width:100%;margin:8px 0 18px}td,th{border:1px solid #ccc;padding:5px;text-align:left;vertical-align:top}h1,h2{margin:18px 0 6px}</style>
+<h1>RPBC Field Tailgate — ${esc((r.jobNames || []).join(" + "))}</h1><p>${esc(r.day.date)} · ${esc(r.day.leader)} · status ${esc(r.status)} · submitted ${esc(r.submittedAt)}</p>
+<h2>Sites</h2><table>${(r.sites || []).map(s => `<tr><td>${esc(s.forest)} ${esc(s.stand)}</td><td>${esc(s.cpt)}</td><td>${esc(s.manager)}</td><td>${esc(s.country)}</td><td>${esc(s.lat)}, ${esc(s.lon)}</td></tr>`).join("")}</table>
+${r.alone ? `<h2>Working alone</h2><table>${kv(r.aloneData)}</table>` : ""}<h2>Day details</h2><table>${kv(r.day)}${kv(r.droneDay)}</table>
+<h2>Pre-start checks</h2><table>${rows(r.checks)}</table><h2>Hazards and controls</h2><table>${rows(r.hazards)}</table>
+${r.droneChecks && r.droneChecks.length ? `<h2>Drone checks</h2><table>${rows(r.droneChecks)}</table>` : ""}
+${r.newHazards && r.newHazards.length ? `<h2>New hazards</h2><table>${r.newHazards.map(h => `<tr><td>${esc(h.desc)}</td><td>C${esc(h.c)} L${esc(h.l)} → ${esc(h.p)}</td><td>${esc(h.controls)}</td></tr>`).join("")}</table>` : ""}
+<h2>Emergency plan</h2><table>${kv(r.em)}</table><h2>Sign-off</h2><table>${(r.signoff || []).map(p => `<tr><td>${esc(p.name)}</td><td>${esc(p.role)}</td><td>${esc(p.company)}</td><td>${p.agreed ? "Agreed " + esc(p.time) : "Not agreed"}</td></tr>`).join("")}</table>
+${r.review ? `<h2>End-of-day review</h2><table>${kv(r.review)}</table>${r.review.post && r.review.post.length ? `<table>${rows(r.review.post)}</table>` : ""}` : ""}`;
+  const name = `RPBC-tailgate-${r.day.date || "form"}-${(r.day.leader || "crew").replace(/[^A-Za-z0-9]+/g, "-")}-${((r.sites || [])[0] || {}).forest || "site"}${r.status === "closed" ? "-closed" : ""}.html`.replace(/[^A-Za-z0-9._-]+/g, "-");
+  const markSaved = () => { const rec = records[r.id]; if (rec) { rec.exportedAt = nowIso(); rec.exportedStatus = rec.status; persist(); } toast("Saved"); route(); };
+  const file = new File([html], name, {type:"text/html"});
+  try {
+    if (navigator.canShare && navigator.canShare({files:[file]})) { await navigator.share({files:[file], title:name}); markSaved(); return; }
+  } catch (e) { if (e && e.name === "AbortError") return; }
+  const url = URL.createObjectURL(file); const a = document.createElement("a"); a.href = url; a.download = name; document.body.appendChild(a); a.click(); a.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 5000); markSaved();
+}
+
+// ---- Routing ----
+function route() {
+  const h = location.hash || "#new";
+  const isRec = h.startsWith("#rec-"), isLog = h === "#log";
+  $("#view-new").hidden = isRec || isLog;
+  $("#view-log").hidden = !isLog;
+  $("#view-record").hidden = !isRec;
+  $("#actionbar").hidden = isRec || isLog;
+  $("#tab-new").setAttribute("aria-current", !isRec && !isLog ? "page" : "false");
+  $("#tab-log").setAttribute("aria-current", isLog || isRec ? "page" : "false");
+  if (isLog) renderLog();
+  if (isRec) renderRecord(h.slice(5));
+}
+window.addEventListener("hashchange", () => { route(); window.scrollTo(0, 0); });
+
+let toastT = null;
+function toast(t) { const el = $("#toast"); el.textContent = t; el.hidden = false; clearTimeout(toastT); toastT = setTimeout(() => { el.hidden = true; }, 2600); }
+
+// ---- Boot ----
+renderAll(); route(); renderSync();
+if ("serviceWorker" in navigator && (location.protocol === "https:" || ["localhost", "127.0.0.1"].includes(location.hostname))) { navigator.serviceWorker.register("sw.js").catch(() => {}); }
+
+</script>
+</body>
+</html>
