@@ -191,6 +191,8 @@ table.nh input[type=text]{min-width:140px}
 
     <section class="panel" aria-labelledby="h-day">
       <header><span class="num">2</span><h2 id="h-day">Day details</h2></header>
+      <div class="row"><button class="btn pine" type="button" id="gps-pull">Pull data from GPS</button><span class="lead">Weather warnings, high UV, nearest medical help and poor coverage for where you are. Needs signal.</span></div>
+      <div id="gps-out"></div>
       <div class="grid2" id="day"></div>
       <div class="grid2" id="drone-day" hidden></div>
     </section>
@@ -463,7 +465,7 @@ $("#ns-forest").addEventListener("change", e => { $("#nf").hidden = e.target.val
 $("#site-source").textContent = "GeoMaster snapshot · " + SITES.length + " patches";
 
 // Form state
-const blank = () => ({ id:newId(), alone:false, aloneData:{}, jobs:[], sites:[], newSites:[], hazardsRead:false, preDone:false, droneDone:false, aloneDone:false, day:{date:today()}, droneDay:{}, checks:{}, hazards:{}, drone:{}, nh:[], em:{}, sign:[{name:"", role:"Crew", company:"", agreed:false, time:""}] });
+const blank = () => ({ id:newId(), alone:false, aloneData:{}, jobs:[], sites:[], newSites:[], gps:null, hazardsRead:false, preDone:false, droneDone:false, aloneDone:false, day:{date:today()}, droneDay:{}, checks:{}, hazards:{}, drone:{}, nh:[], em:{}, sign:[{name:"", role:"Crew", company:"", agreed:false, time:""}] });
 let S = Object.assign(blank(), store.get("rpbc.draft", {}));
 (S.newSites || []).forEach(s => { SITE[s.id] = s; });
 let saveTimer = null;
@@ -572,6 +574,7 @@ function renderDay() {
   $("#day").innerHTML = DAY.filter(f => !(S.alone && f.crewOnly)).map(f => field(f, "day", S.day[f.id])).join("") +
     `<div class="fld">Emergency number<div style="font-size:1.3rem;font-family:var(--display);color:var(--fg)">${esc(countries().map(c => COUNTRY[c].emerg).filter((v, i, a) => a.indexOf(v) === i).join(" / "))}</div></div>`;
   const dd = $("#drone-day"); dd.hidden = true; dd.innerHTML = "";
+  const go = $("#gps-out"); if (go) go.innerHTML = gpsHtml(S.gps);
 }
 function renderPre() {
   const list = checksFor(S.jobs);
@@ -750,6 +753,7 @@ function buildRecord() {
     newHazards:S.nh.filter(r => r.desc).map(r => ({desc:r.desc, c:r.c, l:r.l, p:prio(r.c, r.l), controls:r.controls})),
     em:Object.assign({}, S.em),
     signoff:S.sign.filter(p => p.name).map(p => Object.assign({}, p)),
+    gps:S.gps || null,
     review:null
   };
 }
@@ -807,7 +811,7 @@ function renderRecord(id) {
     ${(r.sites || []).map(s => `<div class="sitecard"><div class="top"><strong>${esc(s.forest)} · ${esc(s.stand)}</strong><span class="pill ${s.status === "Abandoned" ? "warn" : "ok"}">${esc(s.status || "Current")}</span>${s.lat !== "" ? `<a style="margin-left:auto" href="https://www.google.com/maps?q=${esc(s.lat)},${esc(s.lon)}" target="_blank" rel="noopener">Map</a>` : ""}</div>${kvHtml([["Country / state", s.country], ["Compartment / stand", s.cpt], ["Trial type", s.trial], ["Forest manager", s.manager], ["GPS", s.lat !== "" ? s.lat + ", " + s.lon : ""]])}</div>`).join("")}
   </section>
   ${r.alone ? `<section class="panel alone"><header><h2>Working alone</h2></header>${kvHtml(alonePairs)}${r.aloneData.vehicleGps ? `<a href="${esc(mapUrl(r.aloneData.vehicleGps))}" target="_blank" rel="noopener">Vehicle location in Google Maps</a>` : ""}</section>` : ""}
-  <section class="panel"><header><h2>Day details</h2></header>${kvHtml(dayPairs)}</section>
+  <section class="panel"><header><h2>Day details</h2></header>${kvHtml(dayPairs)}${r.gps ? gpsHtml(r.gps) : ""}</section>
   <section class="panel"><header><h2>Pre-start checks</h2></header>${ticks(r.checks)}</section>
   <section class="panel"><header><h2>Hazards and controls</h2></header>${ticks(r.hazards)}</section>
   ${r.droneChecks && r.droneChecks.length ? `<section class="panel"><header><h2>Drone checks</h2></header>${ticks(r.droneChecks)}</section>` : ""}
@@ -859,6 +863,7 @@ async function saveCopy(r) {
 <h1>RPBC Field Tailgate — ${esc((r.jobNames || []).join(" + "))}</h1><p>${esc(r.day.date)} · ${esc(r.day.leader)} · status ${esc(r.status)} · submitted ${esc(r.submittedAt)}</p>
 <h2>Sites</h2><table>${(r.sites || []).map(s => `<tr><td>${esc(s.forest)} ${esc(s.stand)}</td><td>${esc(s.cpt)}</td><td>${esc(s.manager)}</td><td>${esc(s.country)}</td><td>${esc(s.lat)}, ${esc(s.lon)}</td></tr>`).join("")}</table>
 ${r.alone ? `<h2>Working alone</h2><table>${kv(r.aloneData)}</table>` : ""}<h2>Day details</h2><table>${kv(r.day)}${kv(r.droneDay)}</table>
+${r.gps ? `<h2>Data pulled from GPS (${esc(r.gps.source)}, ${esc(r.gps.at)})</h2><table>${(r.gps.flags || []).map(f => `<tr><td>${f.level === "stop" ? "STOP" : "Warning"}</td><td>${esc(f.text)}</td></tr>`).join("")}${r.gps.weather ? `<tr><td>Weather</td><td>${esc(r.gps.weather)}</td></tr>` : ""}${(r.gps.medical || []).slice(0, 3).map(m => `<tr><td>Medical</td><td>${esc(m.name)} (${esc(m.type)}) — ${esc(m.km.toFixed(0))} km${m.phone ? ", " + esc(m.phone) : ""}</td></tr>`).join("")}</table>` : ""}
 <h2>Pre-start checks</h2><table>${rows(r.checks)}</table><h2>Hazards and controls</h2><table>${rows(r.hazards)}</table>
 ${r.droneChecks && r.droneChecks.length ? `<h2>Drone checks</h2><table>${rows(r.droneChecks)}</table>` : ""}
 ${r.newHazards && r.newHazards.length ? `<h2>New hazards</h2><table>${r.newHazards.map(h => `<tr><td>${esc(h.desc)}</td><td>C${esc(h.c)} L${esc(h.l)} → ${esc(h.p)}</td><td>${esc(h.controls)}</td></tr>`).join("")}</table>` : ""}
@@ -892,6 +897,98 @@ window.addEventListener("hashchange", () => { route(); window.scrollTo(0, 0); })
 let toastT = null;
 function toast(t) { const el = $("#toast"); el.textContent = t; el.hidden = false; clearTimeout(toastT); toastT = setTimeout(() => { el.hidden = true; }, 2600); }
 
+// ---- Pull data from GPS (GitHub version) ----
+const km = (a, b) => { const R = 6371, r = x => x * Math.PI / 180; const dLa = r(b.lat - a.lat), dLo = r(b.lon - a.lon); const h = Math.sin(dLa / 2) ** 2 + Math.cos(r(a.lat)) * Math.cos(r(b.lat)) * Math.sin(dLo / 2) ** 2; return 2 * R * Math.asin(Math.sqrt(h)); };
+async function fetchJSON(url, opts = {}, ms = 15000) {
+  const ac = new AbortController(); const t = setTimeout(() => ac.abort(), ms); const t0 = performance.now();
+  try { const res = await fetch(url, Object.assign({signal:ac.signal}, opts)); if (!res.ok) throw new Error("HTTP " + res.status); const j = await res.json(); return {data:j, ms:performance.now() - t0}; }
+  finally { clearTimeout(t); }
+}
+function getPosition() {
+  return new Promise(resolve => {
+    if (!navigator.geolocation) return resolve(null);
+    try { navigator.geolocation.getCurrentPosition(p => resolve({lat:p.coords.latitude, lon:p.coords.longitude, acc:Math.round(p.coords.accuracy)}), () => resolve(null), {enableHighAccuracy:true, timeout:15000, maximumAge:120000}); }
+    catch (e) { resolve(null); }
+  });
+}
+const THUNDER = [95, 96, 99], SNOW = [71, 73, 75, 77, 85, 86], FREEZING = [56, 57, 66, 67];
+function weatherFlags(w, drone) {
+  const h = w.hourly, d = w.daily; const flags = [];
+  const nowH = new Date(); const pfx = d.time[0];
+  const sunset = d.sunset && d.sunset[0] ? d.sunset[0] : pfx + "T19:00";
+  const curHour = pfx + "T" + String(nowH.getHours()).padStart(2, "0") + ":00";
+  let idx = h.time.map((t, i) => [t, i]).filter(([t]) => t.startsWith(pfx) && t >= curHour && t <= sunset).map(([, i]) => i);
+  if (!idx.length) idx = h.time.map((t, i) => [t, i]).filter(([t]) => t.startsWith(pfx)).map(([, i]) => i);
+  const pick = k => idx.map(i => h[k][i]).filter(v => v != null);
+  const max = a => a.length ? Math.max(...a) : null, min = a => a.length ? Math.min(...a) : null, sum = a => a.reduce((x, y) => x + y, 0);
+  const gust = max(pick("wind_gusts_10m")), wind = max(pick("wind_speed_10m")), rainMax = max(pick("precipitation")), rainSum = sum(pick("precipitation"));
+  const tMax = max(pick("temperature_2m")), tMin = min(pick("temperature_2m")), codes = pick("weather_code"), uv = d.uv_index_max ? d.uv_index_max[0] : max(pick("uv_index"));
+  if (drone && wind != null && wind > 43) flags.push({level:"stop", text:`Too windy to fly the drone: wind up to ${Math.round(wind)} km/h (limit 43 km/h).`});
+  else if (drone && gust != null && gust > 43) flags.push({level:"warn", text:`Gusts up to ${Math.round(gust)} km/h: over the 43 km/h drone limit at times. Check before each flight.`});
+  if (gust != null && gust >= 50) flags.push({level:"warn", text:`Strong gusts up to ${Math.round(gust)} km/h: risk of falling branches and windthrow. Avoid working under trees; stop if it builds.`});
+  if (codes.some(c => THUNDER.includes(c))) flags.push({level:"stop", text:"Thunderstorms forecast: lightning risk. Stop work and shelter in the vehicle when thunder is heard."});
+  if ((rainMax != null && rainMax >= 4) || rainSum >= 20) flags.push({level:"warn", text:`Heavy rain forecast (${rainSum.toFixed(0)} mm, up to ${rainMax.toFixed(1)} mm/h): slippery ground, slips and flooded fords.`});
+  if (codes.some(c => SNOW.includes(c))) flags.push({level:"warn", text:"Snow forecast: cold exposure and icy roads."});
+  if (codes.some(c => FREEZING.includes(c)) || (tMin != null && tMin <= 1)) flags.push({level:"warn", text:`Frost or ice likely (down to ${Math.round(tMin)} °C): icy roads and cold exposure.`});
+  if (tMax != null && tMax >= 28) flags.push({level:"warn", text:`Hot: up to ${Math.round(tMax)} °C. Carry extra water and take shade breaks.`});
+  if (uv != null && uv >= 6) flags.push({level:"warn", text:`UV is ${uv >= 11 ? "extreme" : uv >= 8 ? "very high" : "high"} (UV ${Math.round(uv)}). Hat, sunglasses, long sleeves and SPF 30; reapply every 2 hours.`});
+  const ss = sunset.slice(11, 16);
+  const summary = `${idx.length ? "Rest of today" : "Today"}: ${Math.round(tMin)}–${Math.round(tMax)} °C, wind up to ${Math.round(wind)} km/h, gusts ${Math.round(gust)} km/h, rain ${rainSum.toFixed(1)} mm${uv != null ? `, UV ${Math.round(uv)}` : ""}, sunset ${ss}`;
+  return {flags, summary, sunset:ss};
+}
+async function nearbyMedical(at) {
+  const q = r => `[out:json][timeout:25];nwr(around:${r},${at.lat},${at.lon})[amenity~"^(hospital|clinic|doctors)$"];out center tags 60;`;
+  let res = await fetchJSON("https://overpass-api.de/api/interpreter", {method:"POST", body:"data=" + encodeURIComponent(q(60000)), headers:{"Content-Type":"application/x-www-form-urlencoded"}}, 25000);
+  let els = res.data.elements || [];
+  if (!els.length) { res = await fetchJSON("https://overpass-api.de/api/interpreter", {method:"POST", body:"data=" + encodeURIComponent(q(150000)), headers:{"Content-Type":"application/x-www-form-urlencoded"}}, 30000); els = res.data.elements || []; }
+  const seen = new Set();
+  return els.map(e => { const t = e.tags || {}; const lat = e.lat != null ? e.lat : e.center && e.center.lat, lon = e.lon != null ? e.lon : e.center && e.center.lon;
+      return {name:t.name || (t.amenity === "hospital" ? "Hospital" : "Medical centre"), type:t.amenity === "hospital" ? "Hospital" : t.amenity === "clinic" ? "Clinic / medical centre" : "Doctor", emergency:t.emergency === "yes", phone:t.phone || t["contact:phone"] || "", lat, lon, km:lat != null ? km(at, {lat, lon}) : 9999}; })
+    .filter(m => m.lat != null && !seen.has(m.name + Math.round(m.km)) && seen.add(m.name + Math.round(m.km)))
+    .sort((a, b) => a.km - b.km);
+}
+function gpsHtml(g) {
+  if (!g) return "";
+  const call = c => c.level === "stop" ? "callout" : "callout";
+  return `<div class="hzlist">
+    <p class="lead mono" style="font-size:.8rem">${esc(g.source)} · ${esc(g.lat.toFixed(5))}, ${esc(g.lon.toFixed(5))} · pulled ${esc(fmtTime(g.at))}</p>
+    ${g.flags.length ? g.flags.map(f => `<div class="${call(f)}"><b>${f.level === "stop" ? "Stop:" : "Warning:"}</b> ${esc(f.text)}</div>`).join("") : `<div class="callout info"><b>No weather warnings</b> for the rest of today.</div>`}
+    ${g.weather ? `<div class="callout info"><b>Weather:</b> ${esc(g.weather)}</div>` : ""}
+    ${g.medical && g.medical.length ? `<div class="sitecard"><strong>Nearest medical help (straight-line distance)</strong>${g.medical.slice(0, 3).map(m => `<div class="row" style="justify-content:space-between"><span><b>${esc(m.name)}</b> <span class="lead">${esc(m.type)}${m.emergency ? " · emergency dept" : ""}</span>${m.phone ? `<br><span class="mono">${esc(m.phone)}</span>` : ""}</span><span class="row"><span class="mono">${esc(m.km.toFixed(0))} km</span><a href="https://www.google.com/maps/dir/?api=1&origin=${esc(g.lat)},${esc(g.lon)}&destination=${esc(m.lat)},${esc(m.lon)}" target="_blank" rel="noopener">Directions</a></span></div>`).join("")}</div>` : ""}
+    ${g.errors && g.errors.length ? `<p class="lead">${esc(g.errors.join(" "))}</p>` : ""}
+  </div>`;
+}
+async function pullGps() {
+  const out = $("#gps-out"), btn = $("#gps-pull");
+  btn.disabled = true; btn.textContent = "Pulling data…"; out.innerHTML = `<p class="lead">Getting your location…</p>`;
+  try {
+    let at = await getPosition(), source;
+    if (at) source = `Your GPS (±${at.acc} m)`;
+    else { const s = S.sites.map(id => SITE[id]).find(x => x && x.lat !== ""); if (s) { at = {lat:+s.lat, lon:+s.lon}; source = `Patch location (${s.forest}) — phone GPS not available`; } }
+    if (!at) { out.innerHTML = `<div class="callout">Couldn't get a location. Allow location for this app (Settings → Privacy → Location Services → Safari Websites), or pick a patch first.</div>`; return; }
+    if (!navigator.onLine) { out.innerHTML = `<div class="callout"><b>Poor coverage:</b> no signal here, so no data could be pulled. Use the RT or satellite messenger and agree a check-in time.</div>`; return; }
+    out.innerHTML = `<p class="lead">Checking weather and nearest medical help…</p>`;
+    const g = {at:nowIso(), lat:at.lat, lon:at.lon, source, flags:[], errors:[]};
+    const wUrl = `https://api.open-meteo.com/v1/forecast?latitude=${at.lat.toFixed(4)}&longitude=${at.lon.toFixed(4)}&hourly=temperature_2m,precipitation,wind_speed_10m,wind_gusts_10m,weather_code,uv_index&daily=sunrise,sunset,uv_index_max&timezone=auto&forecast_days=1&wind_speed_unit=kmh`;
+    const [w, m] = await Promise.allSettled([fetchJSON(wUrl), nearbyMedical(at)]);
+    let slow = false, failed = 0;
+    if (w.status === "fulfilled") { const r = weatherFlags(w.value.data, S.jobs.includes("drone")); g.flags.push(...r.flags); g.weather = r.summary; if (w.value.ms > 5000) slow = true; }
+    else { failed++; g.errors.push("Weather couldn't be loaded."); }
+    if (m.status === "fulfilled") {
+      g.medical = m.value.slice(0, 5);
+      const hosp = g.medical.find(x => x.type === "Hospital");
+      if (!g.medical.length) g.flags.push({level:"warn", text:"No hospital or medical centre found within 150 km. Plan a helicopter landing spot (section 6)."});
+      else if (!hosp || hosp.km > 60) g.flags.push({level:"warn", text:`Nearest hospital is ${hosp ? Math.round(hosp.km) + " km away (straight line)" : "more than 150 km away"}, likely over an hour by road. Plan a helicopter landing spot (section 6).`});
+    } else { failed++; g.errors.push("Medical centres couldn't be loaded."); }
+    if (failed === 2 || slow) g.flags.unshift({level:"warn", text:"Poor coverage here: data was slow or failed to load. Use the RT or satellite messenger and agree a check-in time."});
+    S.gps = g;
+    if (g.weather && !S.day.weather) S.day.weather = g.weather;
+    if (g.medical && g.medical.length && !S.day.medical) { const n = g.medical.find(x => x.type === "Hospital") || g.medical[0]; S.day.medical = `${n.name} — ${Math.round(n.km)} km${n.phone ? ", " + n.phone : ""}`; }
+    renderDay(); saveDraft(); updateStatus();
+    toast(g.flags.length ? g.flags.length + " warning" + (g.flags.length > 1 ? "s" : "") + " — check section 2" : "Data pulled. No warnings.");
+  } finally { btn.disabled = false; btn.textContent = "Pull data from GPS"; }
+}
+$("#gps-pull").addEventListener("click", pullGps);
 // ---- Boot ----
 renderAll(); route(); renderSync();
 if ("serviceWorker" in navigator && (location.protocol === "https:" || ["localhost", "127.0.0.1"].includes(location.hostname))) { navigator.serviceWorker.register("sw.js").catch(() => {}); }

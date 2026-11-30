@@ -28,6 +28,17 @@ Note: on a free GitHub account the site is public. Anyone with the address can o
 3. Open it once from the Home Screen while you have signal. After that it works with no signal.
 4. The first time you tap **Capture GPS**, allow location access.
 
+## Pull data from GPS
+
+In section 2, **Pull data from GPS** uses the phone's location (or the patch location if GPS isn't available) and needs signal. It shows:
+
+- Weather warnings for the rest of today: strong gusts, gusts or wind over the 43 km/h drone limit (drone jobs), thunderstorms, heavy rain, snow, frost or ice, and heat. Data: Open-Meteo.
+- UV, only when it is high (6 or more).
+- Nearest hospital and medical centres with straight-line distance, phone (if listed) and Google Maps directions; a warning if the nearest hospital is more than 60 km away. Data: OpenStreetMap.
+- Poor coverage, when the data is slow or fails to load.
+
+It fills in the Weather and Nearest medical centre fields if they are empty. Only the location is sent to these free services.
+
 ## Saving forms to OneDrive
 
 1. Make sure the OneDrive app is installed and signed in.
